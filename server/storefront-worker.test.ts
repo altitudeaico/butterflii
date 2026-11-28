@@ -53,3 +53,22 @@ test('worker composes HQ authentication and Stripe response validation end to en
  role='artist';assert.equal((await worker.fetch(req(),env)).status,403);assert.equal(stripeCalls,1)
  assert.equal((await worker.fetch(new Request('https://worker.example/api/checkout',{method:'POST'}),env)).status,503)
 })
+
+test('runtime configuration fails closed before any network for malformed or inactive settings',async t=>{
+ const now=1795888800000
+ t.mock.method(Date,'now',()=>now)
+ const mock=t.mock.method(globalThis,'fetch',async()=>{throw Error('unexpected network')})
+ const env={ASSETS:{async fetch(){throw Error('unexpected asset')}},STRIPE_TEST_SECRET_KEY:'rk_test_fixture',STRIPE_TEST_ENABLED:'true',STRIPE_TEST_RUN_ID:'12345678-1234-4234-8234-123456789abc',STRIPE_TEST_START_MS:String(now-1000),STRIPE_TEST_EXPIRY_MS:String(now+60000),HQ_URL:'https://ypyxshljancxlvtjlpyo.supabase.co',HQ_PUBLISHABLE_KEY:'fixture-public'}
+ const req=()=>new Request('https://worker.example/api/internal/stripe-test',{method:'POST',headers:{Origin:'https://butterfliiartstudio.com',Authorization:'Bearer fixture'}})
+ for(const override of [
+ {STRIPE_TEST_ENABLED:undefined},{STRIPE_TEST_ENABLED:'TRUE'},{STRIPE_TEST_ENABLED:' true'},{STRIPE_TEST_ENABLED:'1'},
+ {STRIPE_TEST_START_MS:'0x1'},{STRIPE_TEST_START_MS:'1.7958888e12'},{STRIPE_TEST_START_MS:' '+env.STRIPE_TEST_START_MS},{STRIPE_TEST_START_MS:String(now+1)},{STRIPE_TEST_START_MS:String(now-3600000)},
+ {STRIPE_TEST_EXPIRY_MS:String(now)},{STRIPE_TEST_EXPIRY_MS:String(now+3600000)},{STRIPE_TEST_EXPIRY_MS:'Infinity'},{STRIPE_TEST_EXPIRY_MS:undefined},
+ {STRIPE_TEST_RUN_ID:'bad'},{STRIPE_TEST_RUN_ID:env.STRIPE_TEST_RUN_ID.toUpperCase()},
+ {STRIPE_TEST_SECRET_KEY:'rk_live_fixture'},{STRIPE_TEST_SECRET_KEY:'sk_test_fixture'},{STRIPE_TEST_SECRET_KEY:undefined},
+ {HQ_URL:'https://other.supabase.co'},{HQ_URL:env.HQ_URL+'/'},{HQ_PUBLISHABLE_KEY:' '},{HQ_PUBLISHABLE_KEY:undefined}
+ ]){
+ const r=await worker.fetch(req(),{...env,...override});assert.equal(r.status,503,JSON.stringify(override));assert.deepEqual(await r.json(),{error:'Test unavailable'})
+ }
+ assert.equal(mock.mock.callCount(),0)
+})
