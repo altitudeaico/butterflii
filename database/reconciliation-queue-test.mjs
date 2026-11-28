@@ -45,7 +45,21 @@ const worker=()=>new Promise((resolve,reject)=>{
  p.stdout.on('data',d=>out+=d);p.stderr.on('data',d=>err+=d)
  p.on('error',reject);p.on('close',code=>code===0?resolve(out.trim()):reject(Error(err)))
 })
-const results=await Promise.all([worker(),worker()])
+// Hold a claim uncommitted and prove the other worker skips its locked row.
+const gate=spawn('psql',args,{env,stdio:['pipe','pipe','inherit']})
+const gateExit=once(gate,'exit')
+let first
+try{
+ gate.stdin.write('BEGIN; '+claim+';\n')
+ const [chunk]=await once(gate.stdout,'data')
+ first=chunk.toString().trim()
+ assert.equal(first,exhausted+':1')
+ assert.equal(await worker(),'')
+ gate.stdin.end('COMMIT;\n')
+ const [code]=await gateExit
+ assert.equal(code,0)
+}finally{if(gate.exitCode===null)gate.kill('SIGKILL')}
+const results=[first,await worker()]
 assert.deepEqual(results.sort(),['',exhausted+':1'])
 for(let generation=1;generation<=5;generation++){
  if(generation>1){
