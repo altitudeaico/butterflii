@@ -15,7 +15,7 @@ export function withProtectedTestCors(handler:(request:Request)=>Promise<Respons
  headers.set('Access-Control-Max-Age','0')
  return new Response(null,{status:204,headers})
  }
- if(request.method!=='POST')return error(405,'Method not allowed')
+ if(request.method!==method)return error(405,'Method not allowed')
  try{
  const response=await handler(request)
  const h=new Headers(response.headers)
