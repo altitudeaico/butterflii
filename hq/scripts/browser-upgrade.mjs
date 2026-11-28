@@ -9,7 +9,7 @@ const {chromium}=await import(pathToFileURL(process.env.PLAYWRIGHT_MODULE).href)
 const temp=mkdtempSync(join(tmpdir(),'hq-upgrade-'))
 let browser,server
 try{
- for(const release of ['one','two'])execFileSync('node',['node_modules/vite/bin/vite.js','build','--outDir',join(temp,release)],{env:{...process.env,HQ_TEST_RELEASE:release},stdio:'inherit'})
+ for(const release of ['one','two'])execFileSync('node',['node_modules/vite/bin/vite.js','build','--outDir',join(temp,release)],{env:{...process.env,HQ_TEST_RELEASE:release,VITE_SUPABASE_URL:'https://fixture.invalid',VITE_SUPABASE_ANON_KEY:'fixture-only'},stdio:'inherit'})
  let release='one'
  server=createServer((req,res)=>{
   const path=new URL(req.url,'http://localhost').pathname
