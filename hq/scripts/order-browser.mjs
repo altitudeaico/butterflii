@@ -1,0 +1,38 @@
+import assert from 'node:assert/strict'
+import {createServer} from 'vite'
+import {chromium} from 'playwright'
+import {createOrderPreviewHandler} from '../../server/order-preview-handler.ts'
+const handler=createOrderPreviewHandler(async token=>['super_admin','ops_admin','artist'].includes(token)?{id:'fixture',role:token}:null)
+const server=await createServer({configFile:false,root:process.cwd(),esbuild:{jsx:'automatic'},server:{host:'127.0.0.1',port:4182,strictPort:true},plugins:[{name:'fixture-api',configureServer(s){s.middlewares.use(async(req,res,next)=>{if(!req.url?.startsWith('/fixture-orders'))return next();const r=await handler(new Request('http://127.0.0.1:4182'+req.url,{headers:req.headers}));res.statusCode=r.status;r.headers.forEach((v,k)=>res.setHeader(k,v));res.end(await r.text())})}}]})
+await server.listen()
+let browser
+try{
+ browser=await chromium.launch({headless:true})
+ const context=await browser.newContext({serviceWorkers:'block'})
+ await context.route('**/*',r=>r.request().url().startsWith('http://127.0.0.1:4182/')?r.continue():r.abort())
+ const page=await context.newPage()
+ const response=page.waitForResponse(r=>r.url().includes('/fixture-orders'))
+ await page.goto('http://127.0.0.1:4182/scripts/order-browser.html')
+ assert.equal((await response).headers()['cache-control'],'no-store')
+ await page.getByText('DEMO-001',{exact:true}).waitFor()
+ assert.equal(await page.locator('tbody tr').count(),6)
+ await page.getByText('£15.00',{exact:true}).first().waitFor()
+ await page.getByLabel('Order status').selectOption('pending')
+ await page.getByLabel('Reconciliation').selectOption('review')
+ await page.getByText('DEMO-003',{exact:true}).waitFor()
+ assert.equal(await page.locator('tbody tr').count(),1)
+ await page.getByRole('button',{name:'Sign out'}).click()
+ await page.getByRole('region',{name:'Simulated orders'}).waitFor({state:'hidden'})
+ await page.getByRole('button',{name:'Mum'}).click()
+ await page.getByText('DEMO-003',{exact:true}).waitFor()
+ await page.getByRole('button',{name:'Artist'}).click()
+ await page.getByRole('region',{name:'Simulated orders'}).waitFor({state:'hidden'})
+ await page.getByRole('button',{name:'Mum'}).click()
+ await page.getByText('DEMO-003',{exact:true}).waitFor()
+ await page.getByRole('button',{name:'Expire'}).click()
+ await page.getByRole('alert').waitFor()
+ assert.equal(await page.locator('tbody tr').count(),0)
+ const denied=await context.request.get('http://127.0.0.1:4182/fixture-orders',{headers:{Authorization:'Bearer artist'}})
+ assert.equal(denied.status(),403)
+ console.log('PASS: order browser filters, roles, session expiry and no-store response')
+}finally{await browser?.close();await server.close()}
