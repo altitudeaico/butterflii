@@ -13,7 +13,7 @@ function reply(status:number,body:object){return new Response(JSON.stringify(bod
 export function createProtectedTestRunner(config:Config,deps:Dependencies){
  return async(request:Request):Promise<Response>=>{
   if(request.method!=='POST')return reply(405,{error:'Method not allowed'})
-  const active=()=>{const now=deps.now();return config.enabled===true&&Number.isSafeInteger(now)&&Number.isSafeInteger(config.startsAt)&&Number.isSafeInteger(config.expiresAt)&&config.startsAt<=now&&now<config.expiresAt&&config.expiresAt-config.startsAt<=3600000&&uuid.test(config.runId)}
+  const active=()=>{const now=deps.now();return config.enabled===true&&Number.isSafeInteger(now)&&Number.isSafeInteger(config.startsAt)&&Number.isSafeInteger(config.expiresAt)&&config.startsAt<=now&&now<config.expiresAt&&config.expiresAt-config.startsAt<=1800000&&uuid.test(config.runId)}
   if(!active())return reply(503,{error:'Test unavailable'})
   if(request.headers.get('Origin')!==origin)return reply(403,{error:'Forbidden'})
   const token=request.headers.get('Authorization')?.match(/^Bearer ([A-Za-z0-9._-]{1,16384})$/)?.[1]
