@@ -14,9 +14,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/catalogue.test.cjs tests/public-boundary.test.cjs tests/basket.test.cjs
-      - run: node --check gallery-render.js && node --check basket.js && node --check storefront.js && node --check contact.js
+      - run: node --test tests/catalogue.test.cjs tests/public-boundary.test.cjs tests/basket.test.cjs tests/customer-experience.test.cjs tests/confirmation-preview.test.cjs tests/tracking-preview.test.cjs tests/care-preview.test.cjs tests/seo-draft.test.cjs
+      - run: node --check gallery-render.js && node --check care-preview.js && node --check tracking-preview.js && node --check confirmation-preview.js && node --check basket.js && node --check storefront.js && node --check contact.js
       - run: node scripts/build-public.cjs
+
   artwork:
     runs-on: ubuntu-latest
     steps:
@@ -24,7 +25,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: node --experimental-strip-types --test server/artwork-handler.test.ts server/artwork-integration.test.ts hq/src/lib/inventory-status.test.ts server/inventory-handler.test.ts server/inventory-auth.test.ts server/inventory-endpoint.test.ts hq/src/lib/family-inventory.test.ts server/checkout-quote.test.ts server/stripe-checkout.test.ts server/storefront-worker.test.ts server/protected-test-runner.test.ts server/protected-test-auth.test.ts server/protected-test-cors.test.ts server/sandbox-security.test.ts hq/src/lib/payment-diagnostics-core.test.ts hq/src/lib/diagnostics-availability.test.ts hq/src/lib/diagnostics-attempt.test.ts hq/src/lib/diagnostics-feedback.test.ts hq/src/lib/hq-update.test.ts
+      - run: node --experimental-strip-types --test server/artwork-handler.test.ts server/artwork-integration.test.ts hq/src/lib/inventory-status.test.ts server/inventory-handler.test.ts server/inventory-auth.test.ts server/inventory-endpoint.test.ts hq/src/lib/family-inventory.test.ts server/checkout-quote.test.ts server/stripe-checkout.test.ts server/storefront-worker.test.ts server/protected-test-runner.test.ts server/protected-test-auth.test.ts server/protected-test-cors.test.ts server/sandbox-security.test.ts hq/src/lib/payment-diagnostics-core.test.ts hq/src/lib/diagnostics-availability.test.ts hq/src/lib/diagnostics-attempt.test.ts hq/src/lib/diagnostics-feedback.test.ts hq/src/lib/hq-update.test.ts hq/src/lib/order-preview.test.ts server/order-preview-handler.test.ts server/checkout-recovery-draft.test.ts server/fulfilment-draft.test.ts hq/src/lib/creative-studio.test.ts hq/src/lib/action-centre.test.ts hq/src/lib/financial-report.test.ts hq/src/lib/business-dashboard.test.ts hq/src/lib/marketing-metrics.test.ts hq/src/lib/collection-plan.test.ts hq/src/lib/newsletter-plan.test.ts hq/src/lib/social-plan.test.ts hq/src/lib/marketing-plan.test.ts
       - run: npm ci
         working-directory: hq
       - name: Audit production dependencies
@@ -46,7 +47,47 @@ jobs:
             test ! -e "_site/$file" || exit 1
           done
           diff -qr dist-public _site --exclude=hq --exclude=CNAME
+
   database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: disposable-ci-only
+          POSTGRES_DB: artwork_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGPASSWORD: disposable-ci-only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Apply migrations and verify privileges
+        run: |
+          set -euo pipefail
+          for file in artwork-test-bootstrap artwork-submissions-draft artwork-review-hardening-draft artwork-service-draft artwork-service-review-draft artwork-staging-verify artwork-behaviour-test artwork-restricted-role-draft hq-artwork-test; do
+            psql -h localhost -U postgres -d artwork_test -v ON_ERROR_STOP=1 -f "database/$file.sql"
+          done
+
+          createdb -h localhost -U postgres stock_reservation_test
+          psql -h localhost -U postgres -d stock_reservation_test -v ON_ERROR_STOP=1 -f database/stock-reservation-test.sql
+
+          bash database/order-lifecycle-test.sh
+
+          node --experimental-strip-types database/checkout-provider-integration.mjs
+
+          node database/reconciliation-queue-test.mjs
+
+  fulfilment-database:
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -74,6 +115,13 @@ jobs:
 
           createdb -h localhost -U postgres stock_reservation_test
           psql -h localhost -U postgres -d stock_reservation_test -v ON_ERROR_STOP=1 -f database/stock-reservation-test.sql
+      - name: Verify simulated fulfilment persistence and concurrency
+        run: bash database/fulfilment-concurrency-test.sh
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --experimental-strip-types database/fulfilment-service-integration.mjs
+
   browser-security:
     runs-on: ubuntu-24.04
     steps:
@@ -93,3 +141,140 @@ jobs:
       - if: ${{ !cancelled() }}
         run: PLAYWRIGHT_MODULE="$RUNNER_TEMP/browser-tools/node_modules/playwright/index.mjs" node scripts/browser-auth.mjs
         working-directory: hq
+
+  order-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+        working-directory: hq
+      - run: npm install --no-save --package-lock=false playwright@1.58.2
+        working-directory: hq
+      - run: npx playwright install --with-deps chromium
+        working-directory: hq
+      - run: node --experimental-strip-types scripts/order-browser.mjs
+        working-directory: hq
+      - run: npm run build
+        working-directory: hq
+        env:
+          VITE_SUPABASE_URL: https://fixture.invalid
+          VITE_SUPABASE_ANON_KEY: fixture-only
+      - run: node --experimental-strip-types scripts/order-cache.mjs
+        working-directory: hq
+        if: ${{ !cancelled() }}
+
+  fulfilment-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: disposable-ci-only
+          POSTGRES_DB: fulfilment_sim_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGPASSWORD: disposable-ci-only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+        working-directory: hq
+      - run: npm install --no-save --package-lock=false playwright@1.58.2
+        working-directory: hq
+      - run: npx playwright install --with-deps chromium
+        working-directory: hq
+      - run: node scripts/fulfilment-browser.mjs
+        working-directory: hq
+      - name: Prepare isolated simulation database
+        run: |
+          psql -h 127.0.0.1 -U postgres -d fulfilment_sim_test -v ON_ERROR_STOP=1 -c 'CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN;'
+          psql -h 127.0.0.1 -U postgres -d fulfilment_sim_test -v ON_ERROR_STOP=1 -f database/fulfilment-simulation-draft.sql
+      - run: node --experimental-strip-types scripts/fulfilment-persistent-browser.mjs
+        working-directory: hq
+
+  dashboard-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+        working-directory: hq
+      - run: npm install --no-save --package-lock=false playwright@1.58.2
+        working-directory: hq
+      - run: npx playwright install --with-deps chromium
+        working-directory: hq
+      - run: node scripts/dashboard-browser.mjs
+        working-directory: hq
+
+  public-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node scripts/build-public.cjs
+      - run: npm ci
+        working-directory: hq
+      - run: npm install --no-save --package-lock=false playwright@1.58.2
+        working-directory: hq
+      - run: npx playwright install --with-deps chromium
+        working-directory: hq
+      - run: node scripts/public-browser.mjs
+        working-directory: hq
+
+  public-image-audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node scripts/build-public.cjs
+      - run: sudo apt-get update && sudo apt-get install -y libimage-exiftool-perl
+      - run: python3 scripts/audit-public-images.py
+
+  marketing-browser:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+        working-directory: hq
+      - run: npm install --no-save --package-lock=false playwright@1.58.2
+        working-directory: hq
+      - run: npx playwright install --with-deps chromium
+        working-directory: hq
+      - run: node scripts/marketing-browser.mjs
+        working-directory: hq
+      - run: |
+          node scripts/build-public.cjs
+          test ! -e dist-public/sitemap.xml
+          test -f seo-draft-output/sitemap.xml
+          test ! -e dist-public/images/elsie-1.jpg
+          test ! -e dist-public/images/elsie-2.jpg
+          test ! -e dist-public/marketing-test.html
+          ! grep -riE 'elsie|cheerleading' dist-public --include='*.html'
+          find dist-public -name '*.html' -exec grep -L 'name="robots" content="noindex, follow"' {} + > /tmp/missing-noindex
+          test ! -s /tmp/missing-noindex
+
