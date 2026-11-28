@@ -14,16 +14,23 @@ try{
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message))
  await page.goto(origin+'/integration-fixture.html')
  const auth=page.getByLabel('Mock auth')
- const parentRegions=['Marketing planning','Simulated orders','Simulated fulfilment','Simulated financial reporting']
+ const parentRegions=['Connected business rehearsal','Marketing planning','Simulated orders','Simulated fulfilment','Simulated financial reporting']
  const visible=async()=>{for(const name of parentRegions)await page.getByRole('region',{name,exact:true}).waitFor()}
  const hidden=async()=>{for(const name of parentRegions)await page.getByRole('region',{name,exact:true}).waitFor({state:'detached'})}
  await visible()
+ await page.getByRole('button',{name:'Reserve Lemons'}).click()
+ await page.getByRole('button',{name:'pay DEMO-ORDER-1',exact:true}).click()
+ await page.getByRole('button',{name:'pack DEMO-ORDER-1',exact:true}).click()
+ await page.getByRole('button',{name:'dispatch DEMO-ORDER-1',exact:true}).click()
+ await page.getByRole('button',{name:'deliver DEMO-ORDER-1',exact:true}).click()
+ await page.getByRole('button',{name:'Reset rehearsal'}).click()
+ assert.equal(await page.getByRole('button',{name:'Reserve Lemons'}).isEnabled(),true)
  await page.getByLabel('Order status').selectOption('paid')
  await auth.selectOption('refresh');await visible();assert.equal(await page.getByLabel('Order status').inputValue(),'all')
  for(const mode of ['artist','signedout','loading','recovery','mismatch','unknown']){await auth.selectOption(mode);await hidden();await auth.selectOption('parent');await visible()}
  await auth.selectOption('ops');await visible()
  await auth.selectOption('other');await visible()
  assert.deepEqual(errors,[])
- // Inherited catalogue/artwork read attempts are blocked, never forwarded.
- assert.ok(external.every(h=>h==='mock.invalid'||h==='fypwabbhxnnwcpfjwrda.supabase.co'),'Unexpected external host')
+ // No external requests permitted from rehearsal lenses.
+ assert.deepEqual(external,[])
 }finally{await browser?.close();await server.close()}
