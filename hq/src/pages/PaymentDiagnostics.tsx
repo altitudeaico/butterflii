@@ -1,4 +1,4 @@
-import { beginProtectedOperation } from '../lib/hq-update'
+import { beginProtectedOperation, withUpdateLock } from '../lib/hq-update'
 import { useEffect, useRef, useState } from 'react'
 import { checkDiagnosticsAvailability, requestPaymentDiagnostics } from '../lib/payment-diagnostics-auth'
 import { createPermissionGuard } from '../lib/diagnostics-availability'
@@ -41,7 +41,7 @@ export function PaymentDiagnostics() {
     setFeedback('checking')
     setAvailability(null)
     try{
-      const verified=await checkDiagnosticsAvailability(parentId)
+      const verified=await withUpdateLock('shared',()=>checkDiagnosticsAvailability(parentId))
       if(!guard.valid(ticket)||currentParent.current!==parentId||document.visibilityState!=='visible'||!document.hasFocus())return
       if(verified!==null&&verified.expiresAt>Date.now()){
         setAvailability({id:parentId,ticket,runId:verified.runId,expiry:Math.min(verified.expiresAt,Date.now()+15000)})
@@ -64,8 +64,8 @@ export function PaymentDiagnostics() {
     setAvailability(null)
     setStatus('Checking sandbox connectivity…')
     try {
-      const result = await requestPaymentDiagnostics(profile.id,permitted,runId)
-      setStatus(executionFeedback(result.status))
+      const result = await withUpdateLock('shared',()=>requestPaymentDiagnostics(profile.id,permitted,runId))
+      setStatus(executionFeedback(result?.status ?? 'disabled'))
     } catch {
       setStatus('Test not verified. Stop and reconcile before another attempt.')
     } finally {
