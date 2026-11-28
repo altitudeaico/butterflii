@@ -23,6 +23,7 @@ export default {
    return json({service:'butterflii',mode:'test',checkout:'disabled'},200)
   }
   if(path === '/api/internal/stripe-test') {
+   if(new URL(request.url).origin!=='https://butterflii.olatoyefirm.workers.dev')return json({error:'Not found'},404)
    return withProtectedTestCors(async(req)=>{
     const settings=readProtectedTestConfig(env,Date.now())
     if(!settings)return json({error:'Test unavailable'},503)
