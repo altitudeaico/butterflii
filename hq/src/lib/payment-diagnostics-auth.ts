@@ -1,3 +1,4 @@
+import { guardedAttempt, lockName } from './diagnostics-attempt'
 import { boundedAvailability, readAvailability } from './diagnostics-availability'
 import { supabase } from './supabase'
 import { createDiagnosticsRequester } from './payment-diagnostics-core'
@@ -28,17 +29,14 @@ export function checkDiagnosticsAvailability(parentId:string):Promise<number|nul
  })
 }
 export async function requestPaymentDiagnostics(parentId:string,permitted:()=>boolean){
- if(!permitted()||!navigator.locks)return {status:'disabled'} as const
- return navigator.locks.request('butterflii-sandbox-diagnostics',{ifAvailable:true},async lock=>{
-  if(!lock||!permitted())return {status:'disabled'} as const
-  const expiry=await checkDiagnosticsAvailability(parentId)
-  if(expiry===null||expiry<=Date.now()||!permitted())return {status:'disabled'} as const
-  // Persist a conservative attempt marker before any execution. Never auto-clear.
-  const key='butterflii-sandbox-attempted'
-  try{
-   if(localStorage.getItem(key)!==null)return {status:'already_attempted'} as const
-   localStorage.setItem(key,'1')
-  }catch{return {status:'disabled'} as const}
-  return execute(parentId,()=>permitted()&&Date.now()<expiry)
+ return guardedAttempt(permitted,{
+  lock:async callback=>{
+   if(!navigator.locks)return {status:'disabled'}
+   return navigator.locks.request(lockName,{ifAvailable:true},lock=>callback(!!lock))
+  },
+  storage:()=>localStorage,
+  availability:()=>checkDiagnosticsAvailability(parentId),
+  now:Date.now,
+  execute:allowed=>execute(parentId,allowed)
  })
 }
