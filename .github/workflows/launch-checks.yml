@@ -83,3 +83,18 @@ jobs:
           node --experimental-strip-types database/checkout-provider-integration.mjs
 
           node database/reconciliation-queue-test.mjs
+  order-browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+        working-directory: hq
+      - run: npm install --no-save --package-lock=false playwright@1.58.2
+        working-directory: hq
+      - run: npx playwright install --with-deps chromium
+        working-directory: hq
+      - run: node --experimental-strip-types scripts/order-browser.mjs
+        working-directory: hq
