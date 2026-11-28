@@ -1,3 +1,4 @@
+import {protectedTestStatus} from './protected-test-status.ts'
 import {readProtectedTestConfig} from './protected-test-config.ts'
 import {createAuthenticatedTestRunner} from './protected-test-auth.ts'
 import {withProtectedTestCors} from './protected-test-cors.ts'
@@ -21,6 +22,10 @@ export default {
   if(path === '/api/health') {
    if(request.method !== 'GET') return json({error:'Method not allowed'},405,{Allow:'GET'})
    return json({service:'butterflii',mode:'test',checkout:'disabled'},200)
+  }
+  if(path === '/api/internal/stripe-test/status') {
+   if(new URL(request.url).origin!=='https://butterflii.olatoyefirm.workers.dev')return json({error:'Not found'},404)
+   return withProtectedTestCors(req=>protectedTestStatus(req,env),'GET')(request)
   }
   if(path === '/api/internal/stripe-test') {
    if(new URL(request.url).origin!=='https://butterflii.olatoyefirm.workers.dev')return json({error:'Not found'},404)
