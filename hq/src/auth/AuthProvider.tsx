@@ -28,9 +28,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let cancelled = false
     let generation = 0
 
-    async function loadProfile(nextSession: Session | null, current: number) {
+    async function loadProfile(nextSession: Session | null, ticket: number) {
       if (!nextSession) {
-        if (!cancelled && current === generation) {
+        if (!cancelled && ticket === generation) {
           setProfile(null)
           setLoading(false)
         }
@@ -41,7 +41,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         .select('*')
         .eq('id', nextSession.user.id)
         .single()
-      if (cancelled || current !== generation) return
+      if (cancelled || ticket !== generation) return
       if (error) {
         // A session with no matching profiles row (role) is not a lens we
         // can render; treat it as signed out rather than guessing a role.
@@ -55,20 +55,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     supabase.auth.getSession().then(({ data: { session: initialSession } }) => {
       if (cancelled || generation !== 0) return
+      const ticket = ++generation
       setSession(initialSession)
-      void loadProfile(initialSession, ++generation)
+      void loadProfile(initialSession, ticket)
     })
 
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, nextSession) => {
-      const current = ++generation
+      if (cancelled) return
+      const ticket = ++generation
       if (event === 'PASSWORD_RECOVERY') setPasswordRecovery(true)
       if (!nextSession) setPasswordRecovery(false)
       setProfile(null)
       setSession(nextSession)
       setLoading(true)
-      setTimeout(() => { if (!cancelled && current === generation) void loadProfile(nextSession, current) }, 0)
+      setTimeout(() => { if (!cancelled && ticket === generation) void loadProfile(nextSession, ticket) }, 0)
     })
 
     return () => {
