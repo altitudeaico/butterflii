@@ -39,12 +39,18 @@ jobs:
 
       - name: Assemble combined site
         run: |
+          node scripts/build-public.cjs
+          rm -rf _site
           mkdir -p _site
-          cp *.html _site/
-          cp *.js _site/
-          cp -r images art _site/
+          cp -r dist-public/. _site/
+          cp CNAME _site/CNAME
           mkdir -p _site/hq
           cp -r hq/dist/. _site/hq/
+          test -f _site/hq/index.html
+          for file in order.html thankyou.html commission.html promo-config.js server database docs .env .dev.vars; do
+            test ! -e "_site/$file" || exit 1
+          done
+          diff -qr dist-public _site --exclude=hq --exclude=CNAME
 
       - uses: actions/upload-pages-artifact@v3
         with:
