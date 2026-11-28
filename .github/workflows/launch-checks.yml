@@ -24,7 +24,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: node --experimental-strip-types --test server/artwork-handler.test.ts server/artwork-integration.test.ts hq/src/lib/inventory-status.test.ts server/inventory-handler.test.ts server/inventory-auth.test.ts server/inventory-endpoint.test.ts hq/src/lib/family-inventory.test.ts server/checkout-quote.test.ts server/stripe-checkout.test.ts server/storefront-worker.test.ts server/protected-test-runner.test.ts server/protected-test-auth.test.ts server/protected-test-cors.test.ts server/sandbox-security.test.ts hq/src/lib/payment-diagnostics-core.test.ts hq/src/lib/diagnostics-availability.test.ts hq/src/lib/diagnostics-attempt.test.ts hq/src/lib/diagnostics-feedback.test.ts
+      - run: node --experimental-strip-types --test server/fulfilment-draft.test.ts server/artwork-handler.test.ts server/artwork-integration.test.ts hq/src/lib/inventory-status.test.ts server/inventory-handler.test.ts server/inventory-auth.test.ts server/inventory-endpoint.test.ts hq/src/lib/family-inventory.test.ts server/checkout-quote.test.ts server/stripe-checkout.test.ts server/storefront-worker.test.ts server/protected-test-runner.test.ts server/protected-test-auth.test.ts server/protected-test-cors.test.ts server/sandbox-security.test.ts hq/src/lib/payment-diagnostics-core.test.ts hq/src/lib/diagnostics-availability.test.ts hq/src/lib/diagnostics-attempt.test.ts hq/src/lib/diagnostics-feedback.test.ts
       - run: npm ci
         working-directory: hq
       - name: Audit production dependencies
@@ -74,3 +74,46 @@ jobs:
 
           createdb -h localhost -U postgres stock_reservation_test
           psql -h localhost -U postgres -d stock_reservation_test -v ON_ERROR_STOP=1 -f database/stock-reservation-test.sql
+      - name: Verify simulated fulfilment persistence and concurrency
+        run: bash database/fulfilment-concurrency-test.sh
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --experimental-strip-types database/fulfilment-service-integration.mjs
+  fulfilment-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: disposable-ci-only
+          POSTGRES_DB: fulfilment_sim_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGPASSWORD: disposable-ci-only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+        working-directory: hq
+      - run: npm install --no-save --package-lock=false playwright@1.58.2
+        working-directory: hq
+      - run: npx playwright install --with-deps chromium
+        working-directory: hq
+      - run: node scripts/fulfilment-browser.mjs
+        working-directory: hq
+      - name: Prepare isolated simulation database
+        run: |
+          psql -h 127.0.0.1 -U postgres -d fulfilment_sim_test -v ON_ERROR_STOP=1 -c 'CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN;'
+          psql -h 127.0.0.1 -U postgres -d fulfilment_sim_test -v ON_ERROR_STOP=1 -f database/fulfilment-simulation-draft.sql
+      - run: node --experimental-strip-types scripts/fulfilment-persistent-browser.mjs
+        working-directory: hq
