@@ -13,7 +13,9 @@ export async function createTestCheckout(config:{secret:string;origin:string},or
  const response=await fetch('https://api.stripe.com/v1/checkout/sessions',{method:'POST',headers:{Authorization:'Bearer '+config.secret,'Content-Type':'application/x-www-form-urlencoded','Idempotency-Key':'butterflii-test-'+orderId},body:form,redirect:'error'})
  if(!response.ok)throw new Error('Checkout session unavailable')
  const session=await response.json()
- if(session.livemode!==false||typeof session.id!=='string'||!session.id.startsWith('cs_test_')||typeof session.url!=='string'||new URL(session.url).origin!=='https://checkout.stripe.com')throw new Error('Unexpected checkout response')
+ if(session.livemode!==false||typeof session.id!=='string'||!/^cs_test_[A-Za-z0-9_]+$/.test(session.id)||typeof session.url!=='string'||new URL(session.url).origin!=='https://checkout.stripe.com')throw new Error('Unexpected checkout response')
  if(session.currency!=='gbp'||!Number.isSafeInteger(session.amount_total)||session.amount_total!==quote.total_pence||session.client_reference_id!==orderId||session.mode!=='payment'||session.payment_status!=='unpaid'||session.status!=='open')throw new Error('Unexpected checkout response')
+ const checkoutUrl=new URL(session.url)
+ if(checkoutUrl.username||checkoutUrl.password)throw new Error('Unexpected checkout response')
  return {id:session.id,url:session.url,currency:session.currency,amount_total:session.amount_total}
 }
