@@ -5,7 +5,7 @@ const config={enabled:true,secret:'rk_test_fixture',runId:'12345678-1234-4234-82
 const headers={Origin:'https://butterfliiartstudio.com',Authorization:'Bearer fixture'}
 function fixture(overrides={},role='super_admin',fail=false){
  const calls:any[]=[]
- const handler=createProtectedTestRunner({...config,...overrides},{now:()=>1000,authenticate:async()=>({id:'parent',role}),createSession:async(c,id,q)=>{calls.push({c,id,q});if(fail)throw Error('rk_test_sensitive');return {id:'cs_test_fixture',url:'https://checkout.stripe.com/c/pay/test'}}})
+ const handler=createProtectedTestRunner({...config,...overrides},{now:()=>1000,authenticate:async()=>({id:'parent',role}),createSession:async(c,id,q)=>{calls.push({c,id,q});if(fail)throw Error('rk_test_sensitive');return {id:'cs_test_fixture',currency:'gbp',amount_total:1350,url:'https://checkout.stripe.com/c/pay/test'}}})
  return {handler,calls}
 }
 function req(init:RequestInit={},suffix=''){return new Request('https://worker.example/api/test'+suffix,{method:'POST',headers,...init})}
@@ -14,7 +14,7 @@ test('parents use fixed test quote and run id, no secret or URL returned',async(
  const {handler,calls}=fixture({},role)
  const a=await handler(req()),b=await handler(req())
  assert.equal(a.status,200);assert.equal(b.status,200)
- assert.deepEqual(await a.json(),{mode:'test',session_id:'cs_test_fixture',expected_currency:'gbp',expected_total_pence:1350})
+ assert.deepEqual(await a.json(),{mode:'test',session_id:'cs_test_fixture',expected_currency:'gbp',expected_total_pence:1350,actual_currency:'gbp',actual_total_pence:1350})
  assert.equal(calls.length,2);assert.equal(calls[0].id,calls[1].id);assert.equal(calls[0].q.total_pence,1350);assert.equal(a.headers.get('cache-control'),'no-store')
  }
 })
@@ -46,8 +46,15 @@ test('authentication failure, missing identity and expiry during authentication 
  }
 })
 test('malformed or non-test Stripe response is rejected',async()=>{
- for(const session of [{id:'cs_live_fixture',url:'https://checkout.stripe.com/c/pay/test'},{id:'cs_test_fixture',url:'https://evil.example'},{id:'cs_test_fixture',url:'https://user:password@checkout.stripe.com/c/pay/test'},{id:'cs_test_fixture',url:'invalid'}]){
+ for(const session of [{id:'cs_live_fixture',url:'https://checkout.stripe.com/c/pay/test'},{id:'cs_test_fixture',currency:'gbp',amount_total:1350,url:'https://evil.example'},{id:'cs_test_fixture',currency:'gbp',amount_total:1350,url:'https://user:password@checkout.stripe.com/c/pay/test'},{id:'cs_test_fixture',currency:'gbp',amount_total:1350,url:'invalid'}]){
  const handler=createProtectedTestRunner(config,{now:()=>1000,authenticate:async()=>({id:'parent',role:'super_admin'}),createSession:async()=>session})
+ const r=await handler(req());assert.equal(r.status,502);assert.deepEqual(await r.json(),{error:'Test failed'})
+ }
+})
+
+test('runner rejects amount or currency mismatches even from injected checkout dependency',async()=>{
+ for(const override of [{currency:'usd'},{amount_total:1349},{amount_total:1351},{amount_total:undefined},{currency:undefined}]){
+ const handler=createProtectedTestRunner(config,{now:()=>1000,authenticate:async()=>({id:'parent',role:'super_admin'}),createSession:async()=>({id:'cs_test_fixture',url:'https://checkout.stripe.com/c/pay/test',currency:'gbp',amount_total:1350,...override})})
  const r=await handler(req());assert.equal(r.status,502);assert.deepEqual(await r.json(),{error:'Test failed'})
  }
 })
