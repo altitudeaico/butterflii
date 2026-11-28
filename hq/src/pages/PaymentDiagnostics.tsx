@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { checkDiagnosticsAvailability, requestPaymentDiagnostics } from '../lib/payment-diagnostics-auth'
 import { createPermissionGuard } from '../lib/diagnostics-availability'
+import { availabilityFeedback, executionFeedback, type AvailabilityState } from '../lib/diagnostics-feedback'
 import { useAuth } from '../auth/useAuth'
 
 export function PaymentDiagnostics() {
@@ -12,6 +13,8 @@ export function PaymentDiagnostics() {
   const [availability,setAvailability] = useState<{id:string;expiry:number;ticket:number;runId:string}|null>(null)
   const [attempted,setAttempted] = useState(false)
   const checking = useRef(false)
+  const [feedback,setFeedback] = useState<AvailabilityState>('idle')
+  const [isChecking,setIsChecking] = useState(false)
   const guard = useRef(createPermissionGuard()).current
   const identity = useRef(session?.access_token)
   if(identity.current!==session?.access_token){identity.current=session?.access_token;guard.invalidate()}
@@ -19,8 +22,9 @@ export function PaymentDiagnostics() {
   if(currentParent.current!==parentId){currentParent.current=parentId;guard.invalidate()}
   useEffect(()=>{
     setAvailability(null)
+    setFeedback('idle')
     if(!parentId)return
-    const clear=()=>{guard.invalidate();setAvailability(null)}
+    const clear=()=>{guard.invalidate();setAvailability(null);setFeedback('revoked')}
     window.addEventListener('blur',clear)
     document.addEventListener('visibilitychange',clear)
     const timer=setInterval(()=>setAvailability(v=>v&&v.expiry>Date.now()?v:null),1000)
@@ -31,11 +35,17 @@ export function PaymentDiagnostics() {
     if(document.visibilityState!=='visible'||!document.hasFocus())return
     const ticket=guard.begin()
     checking.current=true
+    setIsChecking(true)
+    setFeedback('checking')
     setAvailability(null)
     try{
       const verified=await checkDiagnosticsAvailability(parentId)
-      if(verified!==null&&guard.valid(ticket)&&currentParent.current===parentId&&document.visibilityState==='visible'&&document.hasFocus())setAvailability({id:parentId,ticket,runId:verified.runId,expiry:Math.min(verified.expiresAt,Date.now()+15000)})
-    }finally{checking.current=false}
+      if(!guard.valid(ticket)||currentParent.current!==parentId||document.visibilityState!=='visible'||!document.hasFocus())return
+      if(verified!==null&&verified.expiresAt>Date.now()){
+        setAvailability({id:parentId,ticket,runId:verified.runId,expiry:Math.min(verified.expiresAt,Date.now()+15000)})
+        setFeedback('ready')
+      }else setFeedback('unavailable')
+    }catch{if(guard.valid(ticket))setFeedback('unavailable')}finally{checking.current=false;setIsChecking(false)}
   }
   const executionEnabled = !!parentId && availability?.id===parentId && guard.valid(availability.ticket) && availability.expiry>Date.now() && !attempted
 
@@ -52,10 +62,7 @@ export function PaymentDiagnostics() {
     setStatus('Checking sandbox connectivity…')
     try {
       const result = await requestPaymentDiagnostics(profile.id,permitted,runId)
-      setStatus(result.status === 'success'
-        ? 'Sandbox session verified: £13.50 GBP. Reconcile in Stripe before any further attempt.'
-        : result.status === 'disabled' ? 'Diagnostics execution disabled.'
-        : 'Test not verified. Stop and reconcile before another attempt.')
+      setStatus(executionFeedback(result.status))
     } catch {
       setStatus('Test not verified. Stop and reconcile before another attempt.')
     } finally {
@@ -80,10 +87,11 @@ export function PaymentDiagnostics() {
         <h3 className="font-semibold">Connectivity test</h3>
         <p className="text-sm">Fictional product £10.00 + delivery £3.50</p>
         <p className="text-xl font-semibold">£13.50 GBP</p>
-        <button type="button" disabled={attempted} onClick={refreshAvailability} className="rounded border px-4 py-2">Check sandbox availability</button>
+        <button type="button" disabled={attempted||isChecking} onClick={refreshAvailability} className="rounded border px-4 py-2">{isChecking ? 'Checking availability…' : 'Check sandbox availability'}</button>
         <button type="button" disabled={!executionEnabled} onClick={runDiagnostics} className="rounded bg-brand-purple text-white px-4 py-2 disabled:opacity-50 disabled:cursor-not-allowed">Run Stripe connectivity test</button>
         <p className="text-sm text-brand-dark/70">Check availability first. Permission expires after 15 seconds or when the window closes. No automatic test is executed.</p>
       </div>
+      {!attempted && <p role="status" className="text-sm">{availabilityFeedback(feedback,executionEnabled)}</p>}
       <p role="status" className="text-sm">{status}</p>
     </section>
   )
