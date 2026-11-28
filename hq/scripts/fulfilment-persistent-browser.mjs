@@ -30,5 +30,29 @@ try{
  await dad.getByText('2: exception · dad · damaged').waitFor()
  await dad.getByRole('button',{name:'Artist session'}).click()
  await dad.getByRole('region',{name:'Persistent simulated fulfilment'}).waitFor({state:'hidden'})
+ await dad.getByRole('button',{name:'Parent session'}).click()
+ await dad.getByText('Version: 3',{exact:true}).waitFor()
+ let release,started
+ const gate=new Promise(r=>release=r),seen=new Promise(r=>started=r)
+ await dad.route('**/fixture-fulfilment',async route=>{
+  if(route.request().method()!=='POST')return route.continue()
+  const response=await route.fetch()
+  started()
+  await gate
+  await route.fulfill({response}).catch(()=>{})
+ },{times:1})
+ try{
+  await dad.getByLabel('protected').check()
+  await seen
+  await dad.getByRole('button',{name:'Sign out fixture'}).click()
+  await dad.getByRole('region',{name:'Persistent simulated fulfilment'}).waitFor({state:'hidden'})
+ }finally{release()}
+ await dad.unrouteAll({behavior:'wait'})
+ assert.equal(await dad.getByText('DEMO-BROWSER',{exact:true}).count(),0)
+ await dad.getByRole('button',{name:'Parent session'}).click()
+ await dad.getByText('Version: 4',{exact:true}).waitFor()
+ await dad.getByRole('button',{name:'Refresh fixture'}).click()
+ await dad.getByRole('alert').filter({hasText:'Simulation unavailable'}).waitFor()
+ assert.equal(await dad.getByText('DEMO-BROWSER',{exact:true}).count(),0)
  console.log('PASS: two parent conflict, reload, exception resolution and durable audit')
 }finally{await browser?.close();await server.close()}
