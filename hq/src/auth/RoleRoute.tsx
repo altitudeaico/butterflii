@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { Navigate } from 'react-router-dom'
 import { useAuth } from './useAuth'
 import type { Role } from '../types'
@@ -8,13 +9,13 @@ import { Spinner } from '../components/Spinner'
 // pointed straight at Supabase still can't read or write what its role
 // disallows, regardless of what this component does.
 export function RoleRoute({ role, children }: { role: Role; children: React.ReactNode }) {
-  const { session, profile, loading } = useAuth()
+  const { session, profile, loading, passwordRecovery } = useAuth()
 
   if (loading) return <Spinner />
-  if (!session || !profile) return <Navigate to="/login" replace />
+  if (passwordRecovery || !session || !profile || profile.id !== session.user.id || !['super_admin','ops_admin','artist'].includes(profile.role)) return <Navigate to="/login" replace />
   if (profile.role !== role) return <Navigate to={homeRouteForRole(profile.role)} replace />
 
-  return <>{children}</>
+  return <RoleSession key={session.user.id+':'+profile.role} token={session.access_token}>{children}</RoleSession>
 }
 
 export function homeRouteForRole(role: Role): string {
@@ -27,3 +28,10 @@ export function homeRouteForRole(role: Role): string {
       return '/artist'
   }
 }
+
+function RoleSession({token,children}:{token:string;children:React.ReactNode}){
+ const identity=useRef({token,generation:0})
+ if(identity.current.token!==token)identity.current={token,generation:identity.current.generation+1}
+ return <SessionContent key={identity.current.generation}>{children}</SessionContent>
+}
+function SessionContent({children}:{children:React.ReactNode}){return <>{children}</>}
