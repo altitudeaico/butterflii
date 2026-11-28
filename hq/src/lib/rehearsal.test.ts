@@ -20,3 +20,5 @@ test('cancellation restores stock, artist denied, external integration fails clo
  assert.equal(stock(c,'lemons'),1);assert.throws(externalIntegration,/disabled/)
  assert.equal(s.orders.length,0)
 })
+
+test('checkout quote gate, delivery price and mock decline retry',()=>{let s=reset();const role='ops_admin';assert.equal(command(s,role,'DEMO-EVENT-1','checkout','lemons','international'),s);s=command(s,role,'DEMO-EVENT-1','checkout','lemons','uk-mainland');assert.equal(s.orders[0].delivery,500);const id=s.orders[0].id;assert.equal(command(s,role,'DEMO-EVENT-2','checkout','lemons','collection'),s);s=command(s,role,'DEMO-EVENT-2','decline',id);assert.equal(s.orders[0].stage,'reserved');assert.equal(s.orders[0].payment,'declined');assert.equal(command(s,role,'DEMO-EVENT-3','dispatch',id),s);s=command(s,role,'DEMO-EVENT-3','pay',id);assert.equal(s.orders[0].payment,'confirmed');assert.equal(s.orders[0].id,id)})
