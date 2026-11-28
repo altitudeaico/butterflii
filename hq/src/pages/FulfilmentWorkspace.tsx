@@ -1,10 +1,14 @@
+import {PersistentFulfilment,type SimulationTransport} from './PersistentFulfilment'
 import {useState} from 'react'
 import {useAuth} from '../auth/useAuth'
 import {advance,createFulfilment,checklist} from '../../../server/fulfilment-draft'
 type Actor=Parameters<typeof advance>[1]
 type Command=Parameters<typeof advance>[2]
 const labels={condition_checked:'Artwork condition checked',protected:'Protective packaging fitted',label_checked:'Order label checked'}
-export function FulfilmentWorkspace(){
+export function FulfilmentWorkspace({transport}:{transport?:SimulationTransport}={}){
+ return transport?<PersistentFulfilment transport={transport}/>:<LocalFulfilment/>
+}
+function LocalFulfilment(){
  const {session,profile,loading,passwordRecovery}=useAuth()
  if(loading||passwordRecovery||!session||!profile||profile.id!==session.user.id||(profile.role!=='super_admin'&&profile.role!=='ops_admin'))return null
  return <FulfilmentBoard key={session.user.id+':'+session.access_token+':'+profile.role} actor={{id:profile.id,role:profile.role}}/>
