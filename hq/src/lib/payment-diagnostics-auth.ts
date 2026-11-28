@@ -17,7 +17,7 @@ const execute = createDiagnosticsRequester(true, {
   cancel: handle => clearTimeout(handle),
 })
 
-export function checkDiagnosticsAvailability(parentId:string):Promise<number|null>{
+export function checkDiagnosticsAvailability(parentId:string):Promise<import('./diagnostics-availability').Availability|null>{
  return boundedAvailability(async signal=>{
   const {data:{session},error}=await supabase.auth.getSession()
   if(error||!session||session.user.id!==parentId||signal.aborted)return null
@@ -28,15 +28,15 @@ export function checkDiagnosticsAvailability(parentId:string):Promise<number|nul
   return readAvailability(await response.json(),Date.now())
  })
 }
-export async function requestPaymentDiagnostics(parentId:string,permitted:()=>boolean){
+export async function requestPaymentDiagnostics(parentId:string,permitted:()=>boolean,runId:string){
  return guardedAttempt(permitted,{
   lock:async callback=>{
    if(!navigator.locks)return {status:'disabled'}
    return navigator.locks.request(lockName,{ifAvailable:true},lock=>callback(!!lock))
   },
   storage:()=>localStorage,
-  availability:()=>checkDiagnosticsAvailability(parentId),
+  availability:async()=>{const v=await checkDiagnosticsAvailability(parentId);return v?.runId===runId?v.expiresAt:null},
   now:Date.now,
-  execute:allowed=>execute(parentId,allowed)
+  execute:allowed=>execute(parentId,allowed,runId)
  })
 }
