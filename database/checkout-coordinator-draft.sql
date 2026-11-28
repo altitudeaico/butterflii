@@ -22,6 +22,7 @@ BEGIN
  INSERT INTO butterflii.checkout_intents VALUES(p_order,'not_started','butterflii-test-'||p_order::text) ON CONFLICT DO NOTHING;
  UPDATE butterflii.checkout_intents SET state='uncertain' WHERE order_id=p_order AND state='not_started' RETURNING idempotency_key INTO k;
  -- Only the first caller receives permission to create. Subsequent callers reconcile.
+ IF k IS NOT NULL THEN INSERT INTO butterflii.reconciliation_queue(order_id) VALUES(p_order) ON CONFLICT DO NOTHING; END IF;
  RETURN k;
 END $$;
 CREATE FUNCTION butterflii.reconcile_checkout_draft(p_order uuid,p_event text,p_evidence jsonb)
