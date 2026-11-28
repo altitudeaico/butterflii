@@ -43,5 +43,16 @@ try{
  })
  assert.equal(revoked.status,'disabled')
  assert.equal(await b.evaluate(()=>localStorage.getItem('fixture-executions')),null)
+ const hold=b.evaluate(async()=>{
+ const {withUpdateLock}=await import('/src/lib/hq-update.ts')
+ return withUpdateLock('shared',async()=>{window.fixtureHolding=true;await new Promise(r=>window.fixtureRelease=r);return true})
+ })
+ await b.waitForFunction(()=>window.fixtureHolding===true)
+ try{
+  assert.equal(await a.evaluate(async()=>{const {withUpdateLock}=await import('/src/lib/hq-update.ts');return withUpdateLock('exclusive',async()=>true)}),null)
+ }finally{await b.evaluate(()=>window.fixtureRelease())}
+ assert.equal(await hold,true)
+ assert.equal(await a.evaluate(async()=>{const {withUpdateLock}=await import('/src/lib/hq-update.ts');return withUpdateLock('exclusive',async()=>true)}),true)
+ console.log('PASS: cross-tab update exclusion')
  console.log('PASS: real browser Web Locks, persistent marker, duplicate refusal and pending permission revocation (simulated execution only)')
 }finally{await browser?.close();await server.close()}
