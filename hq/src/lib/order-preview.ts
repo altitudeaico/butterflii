@@ -10,3 +10,5 @@ export const simulatedOrders:readonly OrderPreview[]=[
 export function filterOrders(role:unknown,status:string,reconciliation:string){
 return canViewOrders(role)?simulatedOrders.filter(o=>(status==='all'||o.status===status)&&(reconciliation==='all'||o.reconciliation===reconciliation)):[]
 }
+
+export function summariseOrders(orders:readonly OrderPreview[]){return {total:orders.length,paidPence:orders.filter(o=>o.status==='paid').reduce((sum,o)=>sum+o.total,0),pending:orders.filter(o=>o.status==='pending').length,review:orders.filter(o=>o.reconciliation==='review').length}}
