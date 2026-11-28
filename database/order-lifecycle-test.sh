@@ -100,3 +100,36 @@ elif [[ "$r2" == 0 && "$r1" != 0 ]]; then
  assert_sql "SELECT stock=1 AND reserved=0 FROM butterflii.inventory WHERE product_id='00000000-0000-0000-0000-000000000001'"
 else cat "$tmp/pay" "$tmp/cancel"; exit 1; fi
 echo 'PASS: observed lock contention, multi-product restoration and mutually exclusive terminal transitions'
+
+# Force each terminal winner by executing it inside the transaction holding the order lock.
+for winner in paid cancelled; do
+ sql -c "UPDATE butterflii.inventory SET stock=1 WHERE product_id='00000000-0000-0000-0000-000000000001'"
+ if [[ "$winner" == paid ]]; then
+  oid=00000000-0000-0000-0000-000000000036
+  first="SELECT butterflii.confirm_reserved_sale('$oid','cs_test_forced_paid',1500)"
+  second="SELECT butterflii.cancel_reserved_order('$oid','cs_test_forced_paid')"
+ else
+  oid=00000000-0000-0000-0000-000000000037
+  first="SELECT butterflii.cancel_reserved_order('$oid','cs_test_forced_cancelled')"
+  second="SELECT butterflii.confirm_reserved_sale('$oid','cs_test_forced_cancelled',1500)"
+ fi
+ reserve "$oid"
+ sql -c "UPDATE butterflii.orders SET stripe_session_id='cs_test_forced_$winner' WHERE id='$oid'"
+ coproc FORCED { sql -Atq; }
+ gate_pid=$FORCED_PID
+ exec 7>&"${FORCED[1]}" 8<&"${FORCED[0]}"
+ printf '%s\n' "BEGIN; $first;" >&7
+ read -r -t 15 result <&8
+ [[ "$result" == t ]]
+ PGAPPNAME=forced_loser sql -c "$second" >"$tmp/forced" 2>&1 & p1=$!
+ wait_blocked "SELECT count(*)=1 FROM pg_stat_activity WHERE application_name='forced_loser' AND wait_event_type='Lock'"
+ printf '%s\n' 'COMMIT;' '\q' >&7
+ wait "$gate_pid"
+ if wait "$p1"; then exit 1; fi
+ grep -q 'Invalid order state' "$tmp/forced"
+ assert_sql "SELECT status='$winner' FROM butterflii.orders WHERE id='$oid'"
+ assert_sql "SELECT NOT (${first#SELECT })"
+ if [[ "$winner" == paid ]]; then expected=0; else expected=1; fi
+ assert_sql "SELECT stock=$expected AND reserved=0 FROM butterflii.inventory WHERE product_id='00000000-0000-0000-0000-000000000001'"
+done
+echo 'PASS: both terminal race outcomes forced and replayed'
