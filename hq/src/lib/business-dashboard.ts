@@ -1,6 +1,7 @@
+import {creativeStudio} from './creative-studio.ts'
 import {alertCounts} from './action-centre.ts'
 const orders=[{pence:2500,status:'paid'},{pence:4000,status:'paid'},{pence:1500,status:'paid'},{pence:5500,status:'paid'},{pence:3500,status:'paid'},{pence:5000,status:'paid'},{pence:2500,status:'paid'},{pence:2000,status:'pending'},{pence:3000,status:'cancelled'}] as const
-const creative={created:8,awaitingReview:4,approved:3}
+const creative=creativeStudio('artist')!.progress
 export function dashboard(role:string){
  if(role==='artist')return {kind:'artist' as const,creative:{...creative}}
  if(role!=='super_admin'&&role!=='ops_admin')return null
