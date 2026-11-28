@@ -14,5 +14,6 @@ export async function createTestCheckout(config:{secret:string;origin:string},or
  if(!response.ok)throw new Error('Checkout session unavailable')
  const session=await response.json()
  if(session.livemode!==false||typeof session.id!=='string'||!session.id.startsWith('cs_test_')||typeof session.url!=='string'||new URL(session.url).origin!=='https://checkout.stripe.com')throw new Error('Unexpected checkout response')
- return {id:session.id,url:session.url}
+ if(session.currency!=='gbp'||!Number.isSafeInteger(session.amount_total)||session.amount_total!==quote.total_pence||session.client_reference_id!==orderId||session.mode!=='payment'||session.payment_status!=='unpaid'||session.status!=='open')throw new Error('Unexpected checkout response')
+ return {id:session.id,url:session.url,currency:session.currency,amount_total:session.amount_total}
 }
