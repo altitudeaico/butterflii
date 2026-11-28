@@ -5,12 +5,15 @@ import {salesTrends,type Period} from '../lib/financial-report'
 import {useAuth} from '../auth/useAuth'
 import {dashboard} from '../lib/business-dashboard'
 export function BusinessDashboard(){
- const [period,setPeriod]=useState<Period>('all')
  const {session,profile,loading,passwordRecovery}=useAuth()
  if(loading||passwordRecovery||!session||!profile||profile.id!==session.user.id)return null
- const data=dashboard(profile.role)
+ return <Dashboard key={session.user.id+':'+session.access_token+':'+profile.role} role={profile.role}/>
+}
+function Dashboard({role}:{role:string}){
+ const [period,setPeriod]=useState<Period>('all')
+ const data=dashboard(role)
  if(!data)return null
- const trends=salesTrends(profile.role,period)
+ const trends=salesTrends(role,period)
  const finance=trends?.report
  const money=(p:number)=>new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'}).format(p/100)
  const metric=(label:string,value:string|number)=><div className="rounded-lg border p-3"><dt className="text-sm">{label}</dt><dd className="text-2xl font-semibold">{value}</dd></div>
