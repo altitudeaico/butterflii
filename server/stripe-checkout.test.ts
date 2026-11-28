@@ -16,7 +16,7 @@ test('checkout uses server amounts and stable idempotency key',async t=>{
  assert.equal(body.get('success_url'),'https://butterfliiartstudio.com/index.html')
  assert.equal(body.get('cancel_url'),'https://butterfliiartstudio.com/index.html')
  assert.equal(new Headers(init.headers).get('Idempotency-Key'),'butterflii-test-'+id)
- return Response.json({id:'cs_test_fixture',livemode:false,url:'https://checkout.stripe.com/c/pay/test'})
+ return Response.json({id:'cs_test_fixture',livemode:false,currency:'gbp',amount_total:3300,client_reference_id:id,mode:'payment',payment_status:'unpaid',status:'open',url:'https://checkout.stripe.com/c/pay/test'})
  })
  assert.equal((await createTestCheckout(config,id,quote)).id,'cs_test_fixture')
 })
@@ -35,10 +35,21 @@ test('reject unexpected live response',async t=>{
 test('restricted sandbox key is accepted and live restricted key is rejected',async t=>{
  const mock=t.mock.method(globalThis,'fetch',async (_url:string,init:RequestInit)=>{
  assert.equal(new Headers(init.headers).get('Authorization'),'Bearer rk_test_fixture')
- return Response.json({id:'cs_test_fixture',livemode:false,url:'https://checkout.stripe.com/c/pay/test'})
+ return Response.json({id:'cs_test_fixture',livemode:false,currency:'gbp',amount_total:3300,client_reference_id:id,mode:'payment',payment_status:'unpaid',status:'open',url:'https://checkout.stripe.com/c/pay/test'})
  })
  for(const secret of ['rk_live_fixture','rk_test_','sk_test_fixture_live_bad','rk_test_fixture\u0020']) await assert.rejects(createTestCheckout({...config,secret},id,quote),/Test Stripe key/)
  assert.equal(mock.mock.callCount(),0)
  assert.equal((await createTestCheckout({...config,secret:'rk_test_fixture'},id,quote)).id,'cs_test_fixture')
  assert.equal(mock.mock.callCount(),1)
+})
+
+test('reject mismatched or missing Stripe amount, currency and session state',async t=>{
+ const valid={id:'cs_test_fixture',livemode:false,url:'https://checkout.stripe.com/c/pay/test',currency:'gbp',amount_total:3300,client_reference_id:id,mode:'payment',payment_status:'unpaid',status:'open'}
+ let response:object=valid
+ t.mock.method(globalThis,'fetch',async()=>Response.json(response))
+ assert.deepEqual(await createTestCheckout(config,id,quote),{id:valid.id,url:valid.url,currency:'gbp',amount_total:3300})
+ for(const override of [{currency:'usd'},{currency:undefined},{amount_total:3299},{amount_total:3301},{amount_total:'3300'},{amount_total:null},{amount_total:undefined},{amount_total:3300.5},{client_reference_id:'wrong'},{mode:'subscription'},{payment_status:'paid'},{status:'expired'}]){
+ response={...valid,...override}
+ await assert.rejects(createTestCheckout(config,id,quote),/Unexpected checkout response/)
+ }
 })
