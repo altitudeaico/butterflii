@@ -48,7 +48,7 @@ test('reject mismatched or missing Stripe amount, currency and session state',as
  let response:object=valid
  t.mock.method(globalThis,'fetch',async()=>Response.json(response))
  assert.deepEqual(await createTestCheckout(config,id,quote),{id:valid.id,url:valid.url,currency:'gbp',amount_total:3300})
- for(const override of [{currency:'usd'},{currency:undefined},{amount_total:3299},{amount_total:3301},{amount_total:'3300'},{amount_total:null},{amount_total:undefined},{amount_total:3300.5},{client_reference_id:'wrong'},{mode:'subscription'},{payment_status:'paid'},{status:'expired'}]){
+ for(const override of [{id:'cs_test_'},{id:'cs_test_bad space'},{url:'https://user:pass@checkout.stripe.com/c/pay/test'},{currency:'usd'},{currency:undefined},{amount_total:3299},{amount_total:3301},{amount_total:'3300'},{amount_total:null},{amount_total:undefined},{amount_total:3300.5},{client_reference_id:'wrong'},{mode:'subscription'},{payment_status:'paid'},{status:'expired'}]){
  response={...valid,...override}
  await assert.rejects(createTestCheckout(config,id,quote),/Unexpected checkout response/)
  }
