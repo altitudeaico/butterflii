@@ -1,0 +1,6 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {tasks,filteredTasks,completeTask,alertCounts} from './action-centre.ts'
+test('derived tasks and priority ordering',()=>{const t=tasks('super_admin');assert.equal(t.length,13);assert.deepEqual(t.map(x=>x.priority),[1,1,1,1,1,2,2,2,2,2,2,2,3]);assert.deepEqual(alertCounts('ops_admin').map(a=>a.count),[4,3,3,2,1])})
+test('parent responsibilities and completion update counts',()=>{for(const role of ['super_admin','ops_admin'])assert.ok(filteredTasks(role,[],'mine').every(t=>t.owner===role));const done=completeTask('ops_admin',[],'EX-1');assert.deepEqual(done,['EX-1']);assert.deepEqual(completeTask('super_admin',done,'EX-1'),done);assert.equal(filteredTasks('ops_admin',done,'open').length,12);assert.equal(filteredTasks('ops_admin',done,'completed').length,1);assert.equal(filteredTasks('ops_admin',done,'all').length,13);assert.equal(alertCounts('ops_admin',done)[3].count,1);assert.deepEqual(completeTask('ops_admin',done,'UNKNOWN'),done)})
+test('artist and unknown roles cannot access or complete tasks',()=>{for(const role of ['artist','admin','']){assert.deepEqual(tasks(role),[]);assert.deepEqual(filteredTasks(role,[],'all'),[]);assert.deepEqual(completeTask(role,[],'EX-1'),[]);assert.ok(alertCounts(role).every(a=>a.count===0))}})
