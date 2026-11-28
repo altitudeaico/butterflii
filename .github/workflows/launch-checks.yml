@@ -81,3 +81,5 @@ jobs:
           bash database/order-lifecycle-test.sh
 
           node --experimental-strip-types database/checkout-provider-integration.mjs
+
+          node database/reconciliation-queue-test.mjs
