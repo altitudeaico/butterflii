@@ -1,16 +1,43 @@
-import { useRef, useState } from 'react'
-import { requestPaymentDiagnostics } from '../lib/payment-diagnostics-auth'
+import { useEffect, useRef, useState } from 'react'
+import { checkDiagnosticsAvailability, requestPaymentDiagnostics } from '../lib/payment-diagnostics-auth'
 import { useAuth } from '../auth/useAuth'
 
 export function PaymentDiagnostics() {
   const { session, profile, loading, passwordRecovery } = useAuth()
   const busy = useRef(false)
   const [status, setStatus] = useState('No test executed from this panel.')
-  const executionEnabled: boolean = false
+  const parentId = !loading && !passwordRecovery && session && profile && profile.id === session.user.id &&
+    ['super_admin','ops_admin'].includes(profile.role) ? profile.id : null
+  const [availability,setAvailability] = useState<{id:string;expiry:number}|null>(null)
+  const [attempted,setAttempted] = useState(false)
+  const checking = useRef(false)
+  useEffect(()=>{
+    setAvailability(null)
+    if(!parentId)return
+    let cancelled=false
+    const clear=()=>setAvailability(null)
+    window.addEventListener('blur',clear)
+    document.addEventListener('visibilitychange',clear)
+    const timer=setInterval(()=>setAvailability(v=>v&&v.expiry>Date.now()?v:null),1000)
+    return ()=>{cancelled=true;clearInterval(timer);window.removeEventListener('blur',clear);document.removeEventListener('visibilitychange',clear);if(cancelled)checking.current=false}
+  },[parentId])
+  async function refreshAvailability(){
+    if(!parentId||checking.current||busy.current||attempted)return
+    checking.current=true
+    setAvailability(null)
+    try{
+      const expiry=await checkDiagnosticsAvailability(parentId)
+      if(expiry!==null)setAvailability({id:parentId,expiry:Math.min(expiry,Date.now()+15000)})
+    }finally{checking.current=false}
+  }
+  const executionEnabled = !!parentId && availability?.id===parentId && availability.expiry>Date.now() && !attempted
+
   async function runDiagnostics() {
     if (!executionEnabled || busy.current || loading || passwordRecovery || !session || !profile ||
         profile.id !== session.user.id || !['super_admin', 'ops_admin'].includes(profile.role)) return
     busy.current = true
+    setAttempted(true)
+    setAvailability(null)
     setStatus('Checking sandbox connectivity…')
     try {
       const result = await requestPaymentDiagnostics(profile.id)
@@ -36,14 +63,15 @@ export function PaymentDiagnostics() {
         <div className="flex justify-between gap-3"><dt>Environment</dt><dd className="font-semibold">Sandbox</dd></div>
         <div className="flex justify-between gap-3"><dt>Customer checkout</dt><dd>Disabled</dd></div>
         <div className="flex justify-between gap-3"><dt>Parent session</dt><dd>Authenticated</dd></div>
-        <div className="flex justify-between gap-3"><dt>Diagnostics execution</dt><dd>Not enabled</dd></div>
+        <div className="flex justify-between gap-3"><dt>Diagnostics execution</dt><dd>{executionEnabled ? 'Available for explicit test' : 'Not enabled'}</dd></div>
       </dl>
       <div className="rounded-xl border p-4 space-y-2">
         <h3 className="font-semibold">Connectivity test</h3>
         <p className="text-sm">Fictional product £10.00 + delivery £3.50</p>
         <p className="text-xl font-semibold">£13.50 GBP</p>
-        <button type="button" disabled={!executionEnabled} onClick={runDiagnostics} className="rounded bg-brand-purple text-white px-4 py-2 opacity-50 cursor-not-allowed">Run Stripe connectivity test</button>
-        <p className="text-sm text-brand-dark/70">Execution is not available yet. Runtime activation and authenticated request handling require separate verification.</p>
+        <button type="button" disabled={attempted} onClick={refreshAvailability} className="rounded border px-4 py-2">Check sandbox availability</button>
+        <button type="button" disabled={!executionEnabled} onClick={runDiagnostics} className="rounded bg-brand-purple text-white px-4 py-2 disabled:opacity-50 disabled:cursor-not-allowed">Run Stripe connectivity test</button>
+        <p className="text-sm text-brand-dark/70">Check availability first. Permission expires after 15 seconds or when the window closes. No automatic test is executed.</p>
       </div>
       <p role="status" className="text-sm">{status}</p>
     </section>
