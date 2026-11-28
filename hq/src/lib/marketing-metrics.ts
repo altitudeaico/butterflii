@@ -10,13 +10,12 @@ export function report(role:unknown,events:Event[],start:string,end:string){
  const seen=new Set<string>(),duplicates=new Set<string>();let invalid=0
  const rows:Event[]=[]
  for(const e of events){if(!/^DEMO-[A-Z0-9-]+$/.test(e.id)||!validDate(e.date)||!kinds.some(k=>k===e.kind)||!Number.isSafeInteger(e.count)||e.count<0||e.count>1000000){invalid++;continue}
- if(e.date<start||e.date>end)continue
  if(seen.has(e.id)){duplicates.add(e.id);continue}seen.add(e.id)
  rows.push({...e,channel:channels.some(c=>c===e.channel)?e.channel:'unattributed',campaign:campaigns.some(c=>c===e.campaign)?e.campaign:'unattributed'})
  }
- const clean=rows.filter(e=>!duplicates.has(e.id))
+ const clean=rows.filter(e=>!duplicates.has(e.id)&&e.date>=start&&e.date<=end)
  const sum=(r:Event[],k:string)=>r.filter(e=>e.kind===k).reduce((a,e)=>a+e.count,0)
- const metrics=(r:Event[])=>{const visits=sum(r,'visit'),enquiries=sum(r,'enquiry'),subscribers=sum(r,'subscriber'),delivered=sum(r,'email-delivered'),clicks=sum(r,'email-click'),cost=sum(r,'cost-pence');return {visits,enquiries,subscribers,delivered,clicks,cost,conversion:ratio(enquiries,visits),clickRate:ratio(clicks,delivered),costPerEnquiry:ratio(cost,enquiries)}}
+ const metrics=(r:Event[])=>{const visits=sum(r,'visit'),enquiries=sum(r,'enquiry'),subscribers=sum(r,'subscriber'),delivered=sum(r,'email-delivered'),clicks=sum(r,'email-click'),cost=sum(r,'cost-pence');return {visits,enquiries,subscribers,delivered,clicks,cost,conversion:enquiries>visits?null:ratio(enquiries,visits),clickRate:clicks>delivered?null:ratio(clicks,delivered),inconsistent:enquiries>visits||clicks>delivered,costPerEnquiry:ratio(cost,enquiries)}}
  return {total:metrics(clean),channels:channels.map(channel=>({channel,...metrics(clean.filter(e=>e.channel===channel))})),campaigns:campaigns.map(campaign=>({campaign,...metrics(clean.filter(e=>e.campaign===campaign))})),invalid,duplicates:duplicates.size}
 }
 export function planLink(role:unknown,channel:string,campaign:string){if(!parent(role)||!channels.some(c=>c===channel&&c!=='unattributed')||!campaigns.some(c=>c===campaign&&c!=='unattributed'))return null;const q=new URLSearchParams({utm_source:channel,utm_medium:channel==='newsletter'?'email':channel==='search'?'organic':'social',utm_campaign:'demo-'+campaign});return 'https://butterfliiartstudio.com/gallery.html?'+q.toString()}
