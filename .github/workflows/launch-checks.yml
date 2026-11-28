@@ -74,3 +74,20 @@ jobs:
 
           createdb -h localhost -U postgres stock_reservation_test
           psql -h localhost -U postgres -d stock_reservation_test -v ON_ERROR_STOP=1 -f database/stock-reservation-test.sql
+
+  dashboard-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+        working-directory: hq
+      - run: npm install --no-save --package-lock=false playwright@1.58.2
+        working-directory: hq
+      - run: npx playwright install --with-deps chromium
+        working-directory: hq
+      - run: node scripts/dashboard-browser.mjs
+        working-directory: hq
