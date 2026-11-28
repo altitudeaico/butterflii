@@ -10,7 +10,7 @@ const load:PreviewLoader=async(token,status,reconciliation,signal)=>{
  return r.json()
 }
 function Fixture(){
- const {signOut}=useAuth()
- return <><button onClick={()=>void signOut()}>Sign out</button><button onClick={()=>emit('ops_admin')}>Mum</button><button onClick={()=>emit('artist')}>Artist</button><button onClick={()=>emit('expired','TOKEN_REFRESHED')}>Expire</button><OrderPreview load={load}/></>
+ const {signOut,completePasswordRecovery}=useAuth()
+ return <><button onClick={()=>void signOut()}>Sign out</button><button onClick={()=>emit('ops_admin')}>Mum</button><button onClick={()=>emit('artist')}>Artist</button><button onClick={()=>emit('expired','TOKEN_REFRESHED')}>Expire</button><button onClick={()=>emit('ops_admin','TOKEN_REFRESHED')}>Refresh</button><button onClick={()=>emit('ops_admin','PASSWORD_RECOVERY')}>Recover password</button><button onClick={completePasswordRecovery}>Finish recovery</button><OrderPreview load={load}/></>
 }
 createRoot(document.getElementById('root')!).render(<AuthProvider><Fixture/></AuthProvider>)
