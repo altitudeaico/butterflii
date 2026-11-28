@@ -1,7 +1,5 @@
 import { BusinessDashboard } from '../BusinessDashboard'
-import { CatalogueWorkspace } from '../CatalogueWorkspace'
 import { useAuth } from '../../auth/useAuth'
-import { ArtworkWorkspace } from '../ArtworkWorkspace'
 
 export function ArtistHome() {
   const { signOut } = useAuth()
@@ -10,9 +8,10 @@ export function ArtistHome() {
       <div><p className="text-xs font-semibold uppercase tracking-widest text-brand-purple">Butterflii HQ</p><h1 className="font-serif text-3xl">Welcome to your studio, Elsie!</h1><p className="text-sm text-brand-dark/60">My creative space</p></div>
       <button onClick={signOut} className="text-sm underline">Sign out</button>
     </header>
+    <p role="status">Isolated rehearsal mode. Live artwork, catalogue, inventory and payment controls are disabled.</p>
     <p className="text-sm text-brand-dark/70">Give your artwork a name, tell us about it and choose a price. Mum or Dad can review it.</p>
     <BusinessDashboard />
-    <ArtworkWorkspace />
-    <CatalogueWorkspace />
+
+
   </main>
 }
