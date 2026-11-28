@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {createTestCheckout} from './stripe-checkout.ts'
 import {quoteBasket} from './checkout-quote.ts'
 const quote=quoteBasket([{slug:'mug',quantity:2}],[{slug:'mug',name:'Mug',price_pence:1400,kind:'merchandise',available:true,stock:3}],500)
-const config={secret:'sk_test_fixture',origin:'https://example.com'}
+const config={secret:'sk_test_fixture',origin:'https://butterfliiartstudio.com'}
 const id='12345678-1234-1234-1234-123456789012'
 test('checkout uses server amounts and stable idempotency key',async t=>{
  t.mock.method(globalThis,'fetch',async (url:string,init:RequestInit)=>{
@@ -13,6 +13,8 @@ test('checkout uses server amounts and stable idempotency key',async t=>{
  assert.equal(body.get('line_items[0][quantity]'),'2')
  assert.equal(body.get('line_items[1][price_data][unit_amount]'),'500')
  assert.equal(body.get('metadata[order_id]'),id)
+ assert.equal(body.get('success_url'),'https://butterfliiartstudio.com/index.html')
+ assert.equal(body.get('cancel_url'),'https://butterfliiartstudio.com/index.html')
  assert.equal(new Headers(init.headers).get('Idempotency-Key'),'butterflii-test-'+id)
  return Response.json({id:'cs_test_fixture',livemode:false,url:'https://checkout.stripe.com/c/pay/test'})
  })
@@ -22,6 +24,7 @@ test('reject live key and insecure return URL before network',async t=>{
  const mock=t.mock.method(globalThis,'fetch',async()=>{throw new Error('Unexpected network')})
  await assert.rejects(createTestCheckout({...config,secret:'sk_live_fixture'},id,quote),/Test Stripe key/)
  await assert.rejects(createTestCheckout({...config,origin:'http://example.com'},id,quote),/Invalid return URL/)
+ for(const origin of ['https://evil.example','https://www.butterfliiartstudio.com','https://butterfliiartstudio.com/path','https://butterfliiartstudio.com/?x=1','https://butterfliiartstudio.com/#x','https://user:pass@butterfliiartstudio.com'])await assert.rejects(createTestCheckout({...config,origin},id,quote),/Invalid return URL/)
  assert.equal(mock.mock.callCount(),0)
 })
 test('reject unexpected live response',async t=>{
