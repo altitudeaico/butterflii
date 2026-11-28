@@ -29,3 +29,10 @@ test('generated public directory excludes private files',()=>{
  for(const p of ['index.html','shop.html','gallery.html','basket.js','storefront.js']) assert.ok(files.includes(p),p);
  for(const p of ['server','database','docs','hq','.git','.env','.dev.vars','wrangler.jsonc']) assert.ok(!fs.existsSync(path.join(out,p)),p);
 });
+
+test('sandbox reconciliation procedure is never staged publicly',()=>{
+ const procedure=path.join(root,'docs','sandbox-reconciliation-evidence.md');assert.ok(fs.existsSync(procedure));
+ require('node:child_process').execFileSync(process.execPath,[path.join(root,'scripts/build-public.cjs')]);
+ assert.equal(fs.existsSync(path.join(root,'dist-public','docs')),false);
+ assert.equal(fs.existsSync(path.join(root,'dist-public','sandbox-reconciliation-evidence.md')),false);
+});
