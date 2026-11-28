@@ -100,3 +100,11 @@ jobs:
         working-directory: hq
       - run: node --experimental-strip-types scripts/order-browser.mjs
         working-directory: hq
+      - run: npm run build
+        working-directory: hq
+        env:
+          VITE_SUPABASE_URL: https://fixture.invalid
+          VITE_SUPABASE_ANON_KEY: fixture-only
+      - run: node --experimental-strip-types scripts/order-cache.mjs
+        working-directory: hq
+        if: ${{ !cancelled() }}
