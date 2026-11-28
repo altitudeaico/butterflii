@@ -1,3 +1,4 @@
+import {CreativeStudio} from './CreativeStudio'
 import {ActionCentre} from './ActionCentre'
 import {useState} from 'react'
 import {salesTrends,type Period} from '../lib/financial-report'
@@ -27,7 +28,6 @@ export function BusinessDashboard(){
  <dl className="grid grid-cols-2 gap-3">{metric('Gross paid sales',money(finance.gross))}{metric('Refunds',money(finance.refunds))}{metric('Net sales',money(finance.net))}{metric('Product costs',money(finance.productCost))}{metric('Packaging',money(finance.packaging))}{metric('Delivery',money(finance.delivery))}{metric('Payment fees',money(finance.fees))}{metric('Contribution',money(finance.contribution))}{metric('Contribution margin',finance.margin===null?'Not applicable':finance.margin.toFixed(1)+'%')}</dl>
  <h4 className="font-semibold">Product profitability (ranked by contribution)</h4><div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr>{['Product','Net sales','Direct costs','Contribution','Margin'].map(h=><th scope="col" key={h}>{h}</th>)}</tr></thead><tbody>{(trends?.rankings??[]).map(p=><tr key={p.product}><th scope="row">{p.product}</th><td>{money(p.net)}</td><td>{money(p.costs)}</td><td>{money(p.contribution)}</td><td>{p.margin===null?'—':p.margin.toFixed(1)+'%'}</td></tr>)}</tbody></table></div>
  </section>}
- <h3 className="font-semibold">Creative progress</h3><dl className="grid grid-cols-2 gap-3">{metric('Artworks created',data.creative.created)}{metric('Awaiting review',data.creative.awaitingReview)}{metric('Approved artworks',data.creative.approved)}</dl>
- {data.kind==='artist'&&<p>Keep creating and experimenting. Every artwork is a chance to learn something new.</p>}
+ <CreativeStudio />
  </section>
 }
