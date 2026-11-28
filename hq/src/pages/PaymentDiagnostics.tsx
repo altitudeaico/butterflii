@@ -1,0 +1,51 @@
+import { useRef, useState } from 'react'
+import { requestPaymentDiagnostics } from '../lib/payment-diagnostics-auth'
+import { useAuth } from '../auth/useAuth'
+
+export function PaymentDiagnostics() {
+  const { session, profile, loading, passwordRecovery } = useAuth()
+  const busy = useRef(false)
+  const [status, setStatus] = useState('No test executed from this panel.')
+  const executionEnabled: boolean = false
+  async function runDiagnostics() {
+    if (!executionEnabled || busy.current || loading || passwordRecovery || !session || !profile ||
+        profile.id !== session.user.id || !['super_admin', 'ops_admin'].includes(profile.role)) return
+    busy.current = true
+    setStatus('Checking sandbox connectivity…')
+    try {
+      const result = await requestPaymentDiagnostics(profile.id)
+      setStatus(result.status === 'success'
+        ? 'Sandbox session verified: £13.50 GBP. Reconcile in Stripe before any further attempt.'
+        : result.status === 'disabled' ? 'Diagnostics execution disabled.'
+        : 'Test not verified. Stop and reconcile before another attempt.')
+    } catch {
+      setStatus('Test not verified. Stop and reconcile before another attempt.')
+    } finally {
+      busy.current = false
+    }
+  }
+  if (loading || passwordRecovery || !session || !profile ||
+      profile.id !== session.user.id ||
+      !['super_admin', 'ops_admin'].includes(profile.role)) return null
+
+  return (
+    <section aria-labelledby="payment-diagnostics-heading" className="rounded-2xl bg-white p-5 space-y-4">
+      <h2 id="payment-diagnostics-heading" className="font-serif text-2xl">Payment diagnostics</h2>
+      <p className="text-sm text-brand-dark/70">Parents only. Sandbox connectivity testing. No real payments or stock changes.</p>
+      <dl className="space-y-2 text-sm">
+        <div className="flex justify-between gap-3"><dt>Environment</dt><dd className="font-semibold">Sandbox</dd></div>
+        <div className="flex justify-between gap-3"><dt>Customer checkout</dt><dd>Disabled</dd></div>
+        <div className="flex justify-between gap-3"><dt>Parent session</dt><dd>Authenticated</dd></div>
+        <div className="flex justify-between gap-3"><dt>Diagnostics execution</dt><dd>Not enabled</dd></div>
+      </dl>
+      <div className="rounded-xl border p-4 space-y-2">
+        <h3 className="font-semibold">Connectivity test</h3>
+        <p className="text-sm">Fictional product £10.00 + delivery £3.50</p>
+        <p className="text-xl font-semibold">£13.50 GBP</p>
+        <button type="button" disabled={!executionEnabled} onClick={runDiagnostics} className="rounded bg-brand-purple text-white px-4 py-2 opacity-50 cursor-not-allowed">Run Stripe connectivity test</button>
+        <p className="text-sm text-brand-dark/70">Execution is not available yet. Runtime activation and authenticated request handling require separate verification.</p>
+      </div>
+      <p role="status" className="text-sm">{status}</p>
+    </section>
+  )
+}

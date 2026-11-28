@@ -1,3 +1,4 @@
+import { PaymentDiagnostics } from '../PaymentDiagnostics'
 import { FamilyInventoryTest } from '../FamilyInventoryTest'
 import { CatalogueWorkspace } from '../CatalogueWorkspace'
 import { useAuth } from '../../auth/useAuth'
@@ -13,6 +14,7 @@ export function SuperAdminHome() {
     <p className="text-sm text-brand-dark/70">Review artwork submissions and feedback.</p>
     <ArtworkWorkspace />
     <CatalogueWorkspace />
-      <FamilyInventoryTest />
+    <PaymentDiagnostics />
+    <FamilyInventoryTest />
   </main>
 }
