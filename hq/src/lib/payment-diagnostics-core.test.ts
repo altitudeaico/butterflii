@@ -91,3 +91,9 @@ test('non-200 and malformed JSON fail closed', async () => {
     assert.deepEqual(await f.run('parent'), { status: 'uncertain' })
   }
 })
+
+test('permission revoked during profile lookup blocks POST',async()=>{
+ const f=fixture();let permitted=true
+ f.deps.getProfile=async id=>{permitted=false;return {id,role:'super_admin'}}
+ assert.deepEqual(await f.run('parent',()=>permitted),{status:'disabled'});assert.equal(f.calls(),0)
+})
