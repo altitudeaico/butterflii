@@ -35,3 +35,27 @@ assert.equal(sql(finish(3,'db-failure',paid)),'confirm')
 assert.equal(sql("SELECT status||':'||reconciliation_state FROM butterflii.order_reconciliation_summary WHERE id='"+id+"'"),'paid:done')
 assert.equal(sql("SELECT stock||':'||reserved FROM butterflii.inventory WHERE product_id='00000000-0000-0000-0000-000000000002'"),'0:0')
 console.log('PASS: application termination, lease fencing, backoff, atomic rollback and recovery')
+
+const exhausted='00000000-0000-0000-0000-000000000048'
+sql("UPDATE butterflii.inventory SET stock=1 WHERE product_id='00000000-0000-0000-0000-000000000002'")
+sql("SELECT butterflii.reserve_checkout('"+exhausted+"','[{\"slug\":\"mug\",\"quantity\":1}]',0)")
+sql("SELECT butterflii.begin_checkout_attempt('"+exhausted+"')")
+const worker=()=>new Promise((resolve,reject)=>{
+ const p=spawn('psql',[...args,'-c',claim],{env});let out='',err=''
+ p.stdout.on('data',d=>out+=d);p.stderr.on('data',d=>err+=d)
+ p.on('error',reject);p.on('close',code=>code===0?resolve(out.trim()):reject(Error(err)))
+})
+const results=await Promise.all([worker(),worker()])
+assert.deepEqual(results.sort(),['',exhausted+':1'])
+for(let generation=1;generation<=5;generation++){
+ if(generation>1){
+  sql("UPDATE butterflii.reconciliation_queue SET available_at=clock_timestamp()-interval '1 second' WHERE order_id='"+exhausted+"'")
+  assert.equal(sql(claim),exhausted+':'+generation)
+ }
+ assert.equal(sql("SELECT butterflii.finish_reconciliation('"+exhausted+"',"+generation+",'unknown-"+generation+"','{\"kind\":\"unknown\"}')"),'hold')
+}
+assert.equal(sql(claim),'')
+assert.equal(sql("SELECT state||':'||attempts FROM butterflii.reconciliation_queue WHERE order_id='"+exhausted+"'"),'review:5')
+assert.throws(()=>sql("SELECT butterflii.finish_reconciliation('"+exhausted+"',5,'late','{\"kind\":\"unknown\"}')"),/Stale lease/)
+assert.equal(sql("SELECT stock||':'||reserved FROM butterflii.inventory WHERE product_id='00000000-0000-0000-0000-000000000002'"),'1:1')
+console.log('PASS: competing workers, retry exhaustion and stale worker rejection')
