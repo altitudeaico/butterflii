@@ -278,3 +278,19 @@ jobs:
           find dist-public -name '*.html' -exec grep -L 'name="robots" content="noindex, follow"' {} + > /tmp/missing-noindex
           test ! -s /tmp/missing-noindex
 
+
+  integration-browser:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+        working-directory: hq
+      - run: npm install --no-save --package-lock=false playwright@1.58.2
+        working-directory: hq
+      - run: npx playwright install --with-deps chromium
+        working-directory: hq
+      - run: node scripts/integration-browser.mjs
+        working-directory: hq
