@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {createProtectedTestRunner} from './protected-test-runner.ts'
-const config={enabled:true,secret:'rk_test_fixture',runId:'12345678-1234-4234-8234-123456789abc',expiresAt:2000}
+const config={enabled:true,secret:'rk_test_fixture',runId:'12345678-1234-4234-8234-123456789abc',startsAt:0,expiresAt:2000}
 const headers={Origin:'https://butterfliiartstudio.com',Authorization:'Bearer fixture'}
 function fixture(overrides={},role='super_admin',fail=false){
  const calls:any[]=[]
@@ -19,7 +19,7 @@ test('parents use fixed test quote and run id, no secret or URL returned',async(
  }
 })
 test('disabled, expired, excessive window, invalid run id and live or missing keys fail closed',async()=>{
- for(const override of [{enabled:false},{expiresAt:1000},{expiresAt:3601001},{runId:'bad'},{secret:'rk_live_fixture'},{secret:'sk_test_fixture'},{secret:undefined}]){
+ for(const override of [{enabled:false},{enabled:'true'},{startsAt:1001},{startsAt:-3600000},{expiresAt:1000},{expiresAt:3601001},{runId:'bad'},{secret:'rk_live_fixture'},{secret:'sk_test_fixture'},{secret:undefined}]){
  const {handler,calls}=fixture(override);assert.equal((await handler(req())).status,503);assert.equal(calls.length,0)
  }
 })
@@ -30,3 +30,24 @@ test('wrong method, origin, token, role and client parameters never reach Stripe
  const artist=fixture({},'artist');assert.equal((await artist.handler(req())).status,403);assert.equal(artist.calls.length,0)
 })
 test('upstream errors are redacted',async()=>{const {handler}=fixture({},'super_admin',true);const r=await handler(req());assert.equal(r.status,502);assert.deepEqual(await r.json(),{error:'Test failed'})})
+
+test('authentication failure, missing identity and expiry during authentication block Stripe',async()=>{
+ for(const scenario of ['null','throw','empty-id','expired']){
+ let now=1000,calls=0
+ const handler=createProtectedTestRunner(config,{now:()=>now,authenticate:async()=>{
+ if(scenario==='throw')throw Error('sensitive token')
+ if(scenario==='null')return null
+ if(scenario==='expired')now=2000
+ return {id:scenario==='empty-id'?'':'parent',role:'super_admin'}
+ },createSession:async()=>{calls++;throw Error('unexpected')}})
+ const r=await handler(req())
+ assert.equal(r.status,scenario==='throw'?502:scenario==='expired'?503:403)
+ assert.equal(calls,0)
+ }
+})
+test('malformed or non-test Stripe response is rejected',async()=>{
+ for(const session of [{id:'cs_live_fixture',url:'https://checkout.stripe.com/c/pay/test'},{id:'cs_test_fixture',url:'https://evil.example'},{id:'cs_test_fixture',url:'https://user:password@checkout.stripe.com/c/pay/test'},{id:'cs_test_fixture',url:'invalid'}]){
+ const handler=createProtectedTestRunner(config,{now:()=>1000,authenticate:async()=>({id:'parent',role:'super_admin'}),createSession:async()=>session})
+ const r=await handler(req());assert.equal(r.status,502);assert.deepEqual(await r.json(),{error:'Test failed'})
+ }
+})
