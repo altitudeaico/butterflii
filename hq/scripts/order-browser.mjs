@@ -37,6 +37,7 @@ try{
  await page.getByText('DEMO-003',{exact:true}).waitFor()
  for(const transition of ['Artist','Refresh','Recover password','Sign out']){
   await page.getByRole('button',{name:'Mum'}).click()
+  await page.getByLabel('Order status').selectOption('pending')
   await page.getByText('DEMO-003',{exact:true}).waitFor()
   let release,started
   const pending=new Promise(r=>{started=r})
@@ -57,6 +58,8 @@ try{
   await page.getByLabel('Order status').selectOption('pending')
   await page.getByText('DEMO-003',{exact:true}).waitFor()
  }
+ // Register the actual generated Workbox worker in a separate build-backed test later;
+ // this fixture verifies a real network-only service worker and Cache Storage.
  const denied=await context.request.get('http://127.0.0.1:4182/fixture-orders',{headers:{Authorization:'Bearer artist'}})
  assert.equal(denied.status(),403)
  console.log('PASS: order browser filters, roles, session expiry and no-store response')
