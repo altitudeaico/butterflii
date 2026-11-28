@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
@@ -10,13 +11,17 @@ import { VitePWA } from 'vite-plugin-pwa'
 // in src/router.tsx, works correctly under either prefix with no config
 // changes needed when the custom domain comes online. `vite dev` ignores
 // `base` locally, so this is safe for local development too.
+const release = execFileSync('git', ['rev-parse', '--short=12', 'HEAD'], {encoding:'utf8'}).trim()
 export default defineConfig({
+  define: { __HQ_RELEASE__: JSON.stringify(release) },
   base: './',
   plugins: [
     react(),
     tailwindcss(),
     VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'prompt',
+      injectRegister: false,
+      devOptions: { enabled: false },
       manifest: {
         name: 'Butterflii HQ',
         short_name: 'HQ',
@@ -34,6 +39,9 @@ export default defineConfig({
       workbox: {
         // Precache only this app's own build output, never the (multi-MB)
         // static marketing HTML files living at the repo/site root.
+        skipWaiting: false,
+        clientsClaim: false,
+        cleanupOutdatedCaches: true,
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
       },
     }),
