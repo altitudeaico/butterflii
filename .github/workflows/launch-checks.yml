@@ -74,3 +74,29 @@ jobs:
 
           createdb -h localhost -U postgres stock_reservation_test
           psql -h localhost -U postgres -d stock_reservation_test -v ON_ERROR_STOP=1 -f database/stock-reservation-test.sql
+
+  marketing-browser:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+        working-directory: hq
+      - run: npm install --no-save --package-lock=false playwright@1.58.2
+        working-directory: hq
+      - run: npx playwright install --with-deps chromium
+        working-directory: hq
+      - run: node scripts/marketing-browser.mjs
+        working-directory: hq
+      - run: |
+          node scripts/build-public.cjs
+          test ! -e dist-public/sitemap.xml
+          test -f seo-draft-output/sitemap.xml
+          test ! -e dist-public/images/elsie-1.jpg
+          test ! -e dist-public/images/elsie-2.jpg
+          test ! -e dist-public/marketing-test.html
+          ! grep -riE 'elsie|cheerleading' dist-public --include='*.html'
+          find dist-public -name '*.html' -exec grep -L 'name="robots" content="noindex, follow"' {} + > /tmp/missing-noindex
+          test ! -s /tmp/missing-noindex
