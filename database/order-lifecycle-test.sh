@@ -133,3 +133,15 @@ for winner in paid cancelled; do
  assert_sql "SELECT stock=$expected AND reserved=0 FROM butterflii.inventory WHERE product_id='00000000-0000-0000-0000-000000000001'"
 done
 echo 'PASS: both terminal race outcomes forced and replayed'
+
+# Definitively uncreated checkout: release exactly once; attached sessions fail closed.
+orphan=00000000-0000-0000-0000-000000000041
+sql -c "SELECT butterflii.reserve_checkout('$orphan','[{\"slug\":\"mug\",\"quantity\":2}]',0)"
+assert_sql "SELECT reserved=2 FROM butterflii.inventory WHERE product_id='00000000-0000-0000-0000-000000000002'"
+assert_sql "SELECT butterflii.release_uncreated_checkout('$orphan')"
+assert_sql "SELECT NOT butterflii.release_uncreated_checkout('$orphan')"
+assert_sql "SELECT stock=3 AND reserved=0 FROM butterflii.inventory WHERE product_id='00000000-0000-0000-0000-000000000002'"
+if sql -c "SELECT butterflii.release_uncreated_checkout('$c')" >"$tmp/recovery" 2>&1; then exit 1; fi
+grep -q 'Recovery mismatch' "$tmp/recovery"
+assert_sql "SELECT NOT has_function_privilege('anon','butterflii.release_uncreated_checkout(uuid)','EXECUTE') AND NOT has_function_privilege('authenticated','butterflii.release_uncreated_checkout(uuid)','EXECUTE')"
+echo 'PASS: guarded orphan release, replay and restricted privileges'
