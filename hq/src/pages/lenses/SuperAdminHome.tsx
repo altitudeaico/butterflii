@@ -1,3 +1,4 @@
+import { OrderPreview } from '../OrderPreview'
 import { PaymentDiagnostics } from '../PaymentDiagnostics'
 import { FamilyInventoryTest } from '../FamilyInventoryTest'
 import { CatalogueWorkspace } from '../CatalogueWorkspace'
@@ -16,5 +17,6 @@ export function SuperAdminHome() {
     <CatalogueWorkspace />
     <PaymentDiagnostics />
     <FamilyInventoryTest />
+    <OrderPreview />
   </main>
 }
