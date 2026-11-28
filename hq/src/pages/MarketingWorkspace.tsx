@@ -1,3 +1,4 @@
+import { CollectionWorkspace } from './CollectionWorkspace'
 import { NewsletterWorkspace } from './NewsletterWorkspace'
 import { SocialWorkspace } from './SocialWorkspace'
 import { useState } from 'react'
@@ -20,5 +21,6 @@ function Board({role}:{role:string}){
  <p>Keep artwork at the centre. No personal details, child-directed targeting, sales targets for the artist or unverified product claims.</p>
  <SocialWorkspace role={role}/>
  <NewsletterWorkspace role={role}/>
+ <CollectionWorkspace role={role}/>
  </section>
 }
