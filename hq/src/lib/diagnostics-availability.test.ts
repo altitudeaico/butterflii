@@ -7,9 +7,9 @@ test('revocation and newer checks invalidate stale responses',()=>{
  const b=g.begin(),c=g.begin();assert.equal(g.valid(b),false);assert.equal(g.valid(c),true)
 })
 test('availability fails closed for malformed, expired or excessive windows',()=>{
- const now=100000
- for(const v of [null,{}, {available:false,expiresAt:now+1},{available:true,expiresAt:now},{available:true,expiresAt:now+1800001},{available:true,expiresAt:'100001'}])assert.equal(readAvailability(v,now),null)
- assert.equal(readAvailability({available:true,expiresAt:now+1},now),now+1)
+ const now=100000,runId='12345678-1234-4234-8234-123456789abc'
+ for(const v of [null,{}, {available:false,expiresAt:now+1},{available:true,runId,expiresAt:now},{available:true,runId,expiresAt:now+1800001},{available:true,runId,expiresAt:'100001'}])assert.equal(readAvailability(v,now),null)
+ assert.deepEqual(readAvailability({available:true,runId,expiresAt:now+1},now),{runId,expiresAt:now+1});assert.equal(readAvailability({available:true,expiresAt:now+1},now),null);assert.equal(readAvailability({available:true,runId:'bad',expiresAt:now+1},now),null)
 })
 test('timeout resolves even when authentication hangs and aborts late work',async()=>{
  let signal:AbortSignal|undefined
