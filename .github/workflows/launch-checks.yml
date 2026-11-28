@@ -76,6 +76,10 @@ jobs:
           psql -h localhost -U postgres -d stock_reservation_test -v ON_ERROR_STOP=1 -f database/stock-reservation-test.sql
       - name: Verify simulated fulfilment persistence and concurrency
         run: bash database/fulfilment-concurrency-test.sh
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --experimental-strip-types database/fulfilment-service-integration.mjs
   fulfilment-browser:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
