@@ -65,6 +65,9 @@ jobs:
       PGPASSWORD: disposable-ci-only
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
       - name: Apply migrations and verify privileges
         run: |
           set -euo pipefail
@@ -76,3 +79,5 @@ jobs:
           psql -h localhost -U postgres -d stock_reservation_test -v ON_ERROR_STOP=1 -f database/stock-reservation-test.sql
 
           bash database/order-lifecycle-test.sh
+
+          node --experimental-strip-types database/checkout-provider-integration.mjs
