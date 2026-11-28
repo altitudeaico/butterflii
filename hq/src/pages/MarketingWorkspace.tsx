@@ -1,3 +1,4 @@
+import { MarketingMetrics } from './MarketingMetrics'
 import { CollectionWorkspace } from './CollectionWorkspace'
 import { NewsletterWorkspace } from './NewsletterWorkspace'
 import { SocialWorkspace } from './SocialWorkspace'
@@ -22,5 +23,6 @@ function Board({role}:{role:string}){
  <SocialWorkspace role={role}/>
  <NewsletterWorkspace role={role}/>
  <CollectionWorkspace role={role}/>
+ <MarketingMetrics role={role}/>
  </section>
 }
