@@ -1,3 +1,4 @@
+import {isHqPublishableKey} from './hq-publishable-key.ts'
 import {readProtectedTestConfig} from './protected-test-config.ts'
 import {createInventoryAuthenticator} from './inventory-auth.ts'
 
@@ -8,7 +9,7 @@ export async function protectedTestStatus(request:Request,env:Runtime):Promise<R
  if(new URL(request.url).search||request.body!==null)return reply(400,{error:'Parameters not accepted'})
  const token=request.headers.get('Authorization')?.match(/^Bearer ([A-Za-z0-9._-]{1,16384})$/)?.[1]
  if(!token)return reply(401,{error:'Authentication required'})
- if(env.HQ_URL!=='https://ypyxshljancxlvtjlpyo.supabase.co'||!env.HQ_PUBLISHABLE_KEY||/\s/.test(env.HQ_PUBLISHABLE_KEY))return reply(503,{available:false})
+ if(env.HQ_URL!=='https://ypyxshljancxlvtjlpyo.supabase.co'||!isHqPublishableKey(env.HQ_PUBLISHABLE_KEY))return reply(503,{available:false})
  try{
   const parent=await createInventoryAuthenticator({hqUrl:env.HQ_URL,hqPublishableKey:env.HQ_PUBLISHABLE_KEY})(token)
   if(!parent)return reply(403,{error:'Forbidden'})
