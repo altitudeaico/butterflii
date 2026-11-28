@@ -11,6 +11,7 @@ CREATE TABLE butterflii.order_items(order_id uuid REFERENCES butterflii.orders,i
 \ir stock-expiry-draft.sql
 \ir stock-uncreated-recovery-draft.sql
 \ir checkout-coordinator-draft.sql
+\ir reconciliation-queue-draft.sql
 INSERT INTO butterflii.products VALUES ('00000000-0000-0000-0000-000000000001','art','Painting','artwork',1500,'published'),('00000000-0000-0000-0000-000000000002','mug','Mug','merchandise',1400,'published');
 INSERT INTO butterflii.inventory VALUES ('00000000-0000-0000-0000-000000000011','00000000-0000-0000-0000-000000000001','default',1,0,true),('00000000-0000-0000-0000-000000000012','00000000-0000-0000-0000-000000000002','default',3,0,true);
 COMMIT;
