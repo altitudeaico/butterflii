@@ -145,3 +145,27 @@ if sql -c "SELECT butterflii.release_uncreated_checkout('$c')" >"$tmp/recovery" 
 grep -q 'Recovery mismatch' "$tmp/recovery"
 assert_sql "SELECT NOT has_function_privilege('anon','butterflii.release_uncreated_checkout(uuid)','EXECUTE') AND NOT has_function_privilege('authenticated','butterflii.release_uncreated_checkout(uuid)','EXECUTE')"
 echo 'PASS: guarded orphan release, replay and restricted privileges'
+
+# Mock provider evidence enters the actual transactional coordinator.
+oid=00000000-0000-0000-0000-000000000042
+sql -c "SELECT butterflii.reserve_checkout('$oid','[{\"slug\":\"mug\",\"quantity\":1}]',0)"
+assert_sql "SELECT butterflii.begin_checkout_attempt('$oid')='butterflii-test-$oid'"
+# A separate connection simulates restart after durable intent, before provider response.
+assert_sql "SELECT butterflii.begin_checkout_attempt('$oid') IS NULL"
+assert_sql "SELECT butterflii.reconcile_checkout_draft('$oid','timeout','{\"kind\":\"unknown\"}')='hold'"
+assert_sql "SELECT butterflii.reconcile_checkout_draft('$oid','unsafe-release','{\"kind\":\"never-started\"}')='review'"
+assert_sql "SELECT reserved=1 FROM butterflii.inventory WHERE product_id='00000000-0000-0000-0000-000000000002'"
+evidence="{\"kind\":\"session\",\"orderId\":\"$oid\",\"key\":\"butterflii-test-$oid\",\"session\":\"cs_test_recovered\",\"amount\":1400,\"currency\":\"gbp\",\"livemode\":false,\"state\":\"paid\"}"
+assert_sql "SELECT butterflii.reconcile_checkout_draft('$oid','paid-event','$evidence')='confirm'"
+assert_sql "SELECT butterflii.reconcile_checkout_draft('$oid','paid-event','$evidence')='duplicate'"
+assert_sql "SELECT butterflii.reconcile_checkout_draft('$oid','paid-event-2','$evidence')='noop'"
+assert_sql "SELECT stock=2 AND reserved=0 FROM butterflii.inventory WHERE product_id='00000000-0000-0000-0000-000000000002'"
+assert_sql "SELECT count(*)=4 FROM butterflii.checkout_reconciliation WHERE order_id='$oid'"
+assert_sql "SELECT state='closed' FROM butterflii.checkout_intents WHERE order_id='$oid'"
+oid=00000000-0000-0000-0000-000000000043
+sql -c "SELECT butterflii.reserve_checkout('$oid','[{\"slug\":\"mug\",\"quantity\":1}]',0)"
+assert_sql "SELECT butterflii.reconcile_checkout_draft('$oid','orphan','{\"kind\":\"never-started\"}')='release'"
+if sql -c "SELECT butterflii.begin_checkout_attempt('$oid')" >"$tmp/closed" 2>&1; then exit 1; fi
+grep -q 'Invalid checkout state' "$tmp/closed"
+assert_sql "SELECT stock=2 AND reserved=0 FROM butterflii.inventory WHERE product_id='00000000-0000-0000-0000-000000000002'"
+echo 'PASS: durable intent, restart reconciliation, duplicate events and orphan recovery'
