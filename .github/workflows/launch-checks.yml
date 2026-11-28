@@ -24,7 +24,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: node --experimental-strip-types --test server/artwork-handler.test.ts server/artwork-integration.test.ts hq/src/lib/inventory-status.test.ts server/inventory-handler.test.ts server/inventory-auth.test.ts server/inventory-endpoint.test.ts hq/src/lib/family-inventory.test.ts
+      - run: node --experimental-strip-types --test server/artwork-handler.test.ts server/artwork-integration.test.ts hq/src/lib/inventory-status.test.ts server/inventory-handler.test.ts server/inventory-auth.test.ts server/inventory-endpoint.test.ts hq/src/lib/family-inventory.test.ts server/checkout-quote.test.ts server/stripe-checkout.test.ts server/storefront-worker.test.ts
       - run: npm ci
         working-directory: hq
       - name: Audit production dependencies
@@ -32,6 +32,20 @@ jobs:
         working-directory: hq
       - run: npm run build
         working-directory: hq
+      - name: Verify Pages assembly without deployment
+        run: |
+          node scripts/build-public.cjs
+          rm -rf _site
+          mkdir -p _site
+          cp -r dist-public/. _site/
+          cp CNAME _site/CNAME
+          mkdir -p _site/hq
+          cp -r hq/dist/. _site/hq/
+          test -f _site/hq/index.html
+          for file in order.html thankyou.html commission.html promo-config.js server database docs .env .dev.vars; do
+            test ! -e "_site/$file" || exit 1
+          done
+          diff -qr dist-public _site --exclude=hq --exclude=CNAME
   database:
     runs-on: ubuntu-latest
     services:
@@ -57,3 +71,6 @@ jobs:
           for file in artwork-test-bootstrap artwork-submissions-draft artwork-review-hardening-draft artwork-service-draft artwork-service-review-draft artwork-staging-verify artwork-behaviour-test artwork-restricted-role-draft hq-artwork-test; do
             psql -h localhost -U postgres -d artwork_test -v ON_ERROR_STOP=1 -f "database/$file.sql"
           done
+
+          createdb -h localhost -U postgres stock_reservation_test
+          psql -h localhost -U postgres -d stock_reservation_test -v ON_ERROR_STOP=1 -f database/stock-reservation-test.sql
