@@ -90,5 +90,6 @@ jobs:
         working-directory: hq
       - run: PLAYWRIGHT_MODULE="$RUNNER_TEMP/browser-tools/node_modules/playwright/index.mjs" node scripts/browser-upgrade.mjs
         working-directory: hq
-      - run: PLAYWRIGHT_MODULE="$RUNNER_TEMP/browser-tools/node_modules/playwright/index.mjs" node scripts/browser-auth.mjs
+      - if: ${{ !cancelled() }}
+        run: PLAYWRIGHT_MODULE="$RUNNER_TEMP/browser-tools/node_modules/playwright/index.mjs" node scripts/browser-auth.mjs
         working-directory: hq
