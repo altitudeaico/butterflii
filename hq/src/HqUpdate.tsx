@@ -1,6 +1,6 @@
 import {useEffect,useState} from 'react'
 import {registerSW} from 'virtual:pwa-register'
-import {canApplyUpdate,protectedOperationActive} from './lib/hq-update'
+import {canApplyUpdate,protectedOperationActive,withUpdateLock} from './lib/hq-update'
 declare const __HQ_RELEASE__:string
 let ready=false
 let notify:()=>void=()=>{}
@@ -22,7 +22,7 @@ export function HqUpdate(){
   if(protectedOperationActive()){setMessage('An operation is in progress. Finish it before updating.');return}
   const confirmed=window.confirm('Save any unfinished work and close other HQ tabs before updating. Reload HQ now?')
   if(!canApplyUpdate(ready,confirmed,protectedOperationActive()))return
-  try{await update(true)}catch{setMessage('Update failed. Keep working and try again later.')}
+  try{const applied=await withUpdateLock('exclusive',async()=>{if(protectedOperationActive())return false;await update(true);return true});if(!applied)setMessage('Another HQ tab is busy, or safe update locking is unavailable. Close other tabs and try again.')}catch{setMessage('Update failed. Keep working and try again later.')}
  }
  return <aside className="px-4 py-2 text-sm" aria-label="HQ release">
   <p>HQ version {__HQ_RELEASE__}</p>
