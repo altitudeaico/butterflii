@@ -17,7 +17,7 @@ test('real authenticator composition verifies user and profile before mocked Str
  assert.equal(new Headers(options.headers).get('accept-profile'),'hq')
  return Response.json([{id,role}],{status:profileStatus})
  })
- const handler=createAuthenticatedTestRunner(config,hq,{now:()=>1000,createSession:async()=>{calls++;return {id:'cs_test_fixture',url:'https://checkout.stripe.com/c/pay/test'}}})
+ const handler=createAuthenticatedTestRunner(config,hq,{now:()=>1000,createSession:async()=>{calls++;return {id:'cs_test_fixture',currency:'gbp',amount_total:1350,url:'https://checkout.stripe.com/c/pay/test'}}})
  const req=()=>new Request('https://worker.example/api/test',{method:'POST',headers:{Origin:'https://butterfliiartstudio.com',Authorization:'Bearer fixture'}})
  for(const parent of ['super_admin','ops_admin']){role=parent;assert.equal((await handler(req())).status,200)}
  role='artist';assert.equal((await handler(req())).status,403)
