@@ -169,3 +169,52 @@ if sql -c "SELECT butterflii.begin_checkout_attempt('$oid')" >"$tmp/closed" 2>&1
 grep -q 'Invalid checkout state' "$tmp/closed"
 assert_sql "SELECT stock=2 AND reserved=0 FROM butterflii.inventory WHERE product_id='00000000-0000-0000-0000-000000000002'"
 echo 'PASS: durable intent, restart reconciliation, duplicate events and orphan recovery'
+
+for winner in creation recovery; do
+ if [[ "$winner" == creation ]]; then oid=00000000-0000-0000-0000-000000000044
+ else oid=00000000-0000-0000-0000-000000000045; fi
+ sql -c "SELECT butterflii.reserve_checkout('$oid','[{\"slug\":\"mug\",\"quantity\":1}]',0)"
+ create="SELECT butterflii.begin_checkout_attempt('$oid')"
+ recover="SELECT butterflii.reconcile_checkout_draft('$oid','race','{\"kind\":\"never-started\"}')"
+ if [[ "$winner" == creation ]]; then first=$create; second=$recover; expected="butterflii-test-$oid"
+ else first=$recover; second=$create; expected=release; fi
+ coproc RACE { sql -Atq; }
+ gate_pid=$RACE_PID
+ exec 7>&"${RACE[1]}" 8<&"${RACE[0]}"
+ printf '%s\n' "BEGIN; $first;" >&7
+ read -r -t 15 result <&8
+ [[ "$result" == "$expected" ]]
+ PGAPPNAME=creation_recovery_loser sql -Atc "$second" >"$tmp/cr" 2>&1 & p1=$!
+ wait_blocked "SELECT count(*)=1 FROM pg_stat_activity WHERE application_name='creation_recovery_loser' AND wait_event_type='Lock'"
+ printf '%s\n' 'COMMIT;' '\q' >&7
+ wait "$gate_pid"
+ if [[ "$winner" == creation ]]; then
+  wait "$p1"; grep -qx review "$tmp/cr"
+  assert_sql "SELECT status='pending' FROM butterflii.orders WHERE id='$oid'"
+  evidence="{\"kind\":\"session\",\"orderId\":\"$oid\",\"key\":\"butterflii-test-$oid\",\"session\":\"cs_test_race_expired\",\"amount\":1400,\"currency\":\"gbp\",\"livemode\":false,\"state\":\"expired-unpaid\"}"
+  assert_sql "SELECT butterflii.reconcile_checkout_draft('$oid','expired','$evidence')='expire'"
+  assert_sql "SELECT butterflii.reconcile_checkout_draft('$oid','expired','$evidence')='duplicate'"
+  if sql -c "SELECT butterflii.reconcile_checkout_draft('$oid','expired','{\"kind\":\"unknown\"}')" >"$tmp/conflict" 2>&1; then exit 1; fi
+  grep -q 'Event conflict' "$tmp/conflict"
+ else
+  if wait "$p1"; then exit 1; fi
+  grep -q 'Invalid checkout state' "$tmp/cr"
+ fi
+ assert_sql "SELECT stock=2 AND reserved=0 FROM butterflii.inventory WHERE product_id='00000000-0000-0000-0000-000000000002'"
+done
+oid=00000000-0000-0000-0000-000000000046
+sql -c "SELECT butterflii.reserve_checkout('$oid','[{\"slug\":\"mug\",\"quantity\":1}]',0)"
+coproc CRASH { PGAPPNAME=checkout_crash sql -Atq; }
+gate_pid=$CRASH_PID
+exec 7>&"${CRASH[1]}" 8<&"${CRASH[0]}"
+printf '%s\n' "SELECT butterflii.begin_checkout_attempt('$oid');" >&7
+read -r -t 15 result <&8
+[[ "$result" == "butterflii-test-$oid" ]]
+assert_sql "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE application_name='checkout_crash'"
+exec 7>&- 8<&-
+wait "$gate_pid" || true
+assert_sql "SELECT state='uncertain' FROM butterflii.checkout_intents WHERE order_id='$oid'"
+assert_sql "SELECT butterflii.begin_checkout_attempt('$oid') IS NULL"
+assert_sql "SELECT butterflii.reconcile_checkout_draft('$oid','restart','{\"kind\":\"unknown\"}')='hold'"
+assert_sql "SELECT reserved=1 FROM butterflii.inventory WHERE product_id='00000000-0000-0000-0000-000000000002'"
+echo 'PASS: both creation recovery race outcomes, expiry, conflicting event and terminated connection'
