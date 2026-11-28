@@ -1,3 +1,4 @@
+import {ActionCentre} from './ActionCentre'
 import {useState} from 'react'
 import {salesTrends,type Period} from '../lib/financial-report'
 import {useAuth} from '../auth/useAuth'
@@ -15,7 +16,7 @@ export function BusinessDashboard(){
  return <section aria-label="Business command centre" className="space-y-4 rounded-xl border p-4">
  <h2 className="font-serif text-2xl">{data.kind==='parent'?'Business Command Centre':'My creative progress'}</h2>
  <p className="text-sm">Illustrative demo data only. Not actual business results.</p>
- {data.kind==='parent'&&<><dl className="grid grid-cols-2 gap-3">{metric('Simulated revenue',new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'}).format(data.revenuePence/100))}{metric('Simulated orders',data.orders)}{metric('Paid orders',data.paidOrders)}</dl><h3 className="font-semibold">Requires attention</h3><ul>{data.alerts.map(a=><li key={a.label}>{a.label}: {a.count}</li>)}</ul></>}
+ {data.kind==='parent'&&<><dl className="grid grid-cols-2 gap-3">{metric('Simulated revenue',new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'}).format(data.revenuePence/100))}{metric('Simulated orders',data.orders)}{metric('Paid orders',data.paidOrders)}</dl><ActionCentre /></>}
  {finance&&<section aria-label="Simulated financial reporting" className="space-y-3">
  <h3 className="font-semibold">Financial performance</h3>
  <label>Reporting period <select value={period} onChange={e=>setPeriod(e.target.value as Period)}><option value="all">November 2026</option><option value="first-half">1–15 November</option><option value="second-half">16–30 November</option><option value="empty">December 2026 (empty)</option></select></label>
