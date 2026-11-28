@@ -1,0 +1,6 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {creativeStudio,chooseGoal,goalIdeas} from './creative-studio.ts'
+test('portfolio counts reconcile and achievements reflect creative exploration',()=>{const d=creativeStudio('artist')!;assert.deepEqual(d.progress,{created:8,awaitingReview:4,approved:3});assert.equal(d.artworks.length,8);assert.ok(d.achievements.every(a=>a.earned));assert.ok(d.milestones.every(m=>m.reached));assert.equal(d.feedback.length,2)})
+test('only known roles see creative studio and only artist chooses goals',()=>{for(const role of ['super_admin','ops_admin']){assert.ok(creativeStudio(role));assert.equal(chooseGoal(role,goalIdeas[0]),null)}for(const role of ['admin',''])assert.equal(creativeStudio(role),null);assert.equal(chooseGoal('artist',goalIdeas[0]),goalIdeas[0]);assert.equal(chooseGoal('artist',''),null);assert.equal(chooseGoal('artist','invalid'),null)})
+test('creative projection has no commercial fields and fixtures are isolated',()=>{const d=creativeStudio('artist')!;assert.deepEqual(Object.keys(d).sort(),['achievements','artworks','feedback','goals','milestones','progress']);d.artworks.pop();d.feedback.pop();assert.equal(creativeStudio('artist')!.artworks.length,8);assert.equal(creativeStudio('artist')!.feedback.length,2)})

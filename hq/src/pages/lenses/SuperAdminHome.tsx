@@ -1,3 +1,4 @@
+import { BusinessDashboard } from '../BusinessDashboard'
 import { PaymentDiagnostics } from '../PaymentDiagnostics'
 import { FamilyInventoryTest } from '../FamilyInventoryTest'
 import { CatalogueWorkspace } from '../CatalogueWorkspace'
@@ -12,6 +13,7 @@ export function SuperAdminHome() {
       <button onClick={signOut} className="text-sm underline">Sign out</button>
     </header>
     <p className="text-sm text-brand-dark/70">Review artwork submissions and feedback.</p>
+    <BusinessDashboard />
     <ArtworkWorkspace />
     <CatalogueWorkspace />
     <PaymentDiagnostics />
