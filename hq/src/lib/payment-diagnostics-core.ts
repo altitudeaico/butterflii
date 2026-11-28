@@ -26,7 +26,7 @@ type Dependencies = {
 export function createDiagnosticsRequester(executionEnabled: boolean, deps: Dependencies) {
  let inFlight = false
  let attempted = false
- return async function requestPaymentDiagnostics(expectedParentId: string, permitted:()=>boolean=()=>true): Promise<DiagnosticsResult> {
+ return async function requestPaymentDiagnostics(expectedParentId: string, permitted:()=>boolean=()=>true, runId?:string): Promise<DiagnosticsResult> {
   if (!executionEnabled || !permitted()) return { status: 'disabled' }
   if (inFlight) return { status: 'busy' }
   if (attempted) return { status: 'already_attempted' }
@@ -42,7 +42,7 @@ export function createDiagnosticsRequester(executionEnabled: boolean, deps: Depe
     if (!profile || profile.id !== session.user.id || !['super_admin', 'ops_admin'].includes(profile.role)) return { status: 'unauthorised' }
     if (!permitted()) return { status: 'disabled' }
     attempted = true
-    const response = await deps.request(endpoint, {
+    const response = await deps.request(runId ? endpoint+'?runId='+encodeURIComponent(runId) : endpoint, {
       method: 'POST',
       headers: { Authorization: 'Bearer ' + session.access_token },
       credentials: 'omit',
