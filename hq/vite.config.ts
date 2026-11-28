@@ -11,7 +11,7 @@ import { VitePWA } from 'vite-plugin-pwa'
 // in src/router.tsx, works correctly under either prefix with no config
 // changes needed when the custom domain comes online. `vite dev` ignores
 // `base` locally, so this is safe for local development too.
-const release = execFileSync('git', ['rev-parse', '--short=12', 'HEAD'], {encoding:'utf8'}).trim()
+const release = process.env.HQ_TEST_RELEASE || execFileSync('git', ['rev-parse', '--short=12', 'HEAD'], {encoding:'utf8'}).trim()
 export default defineConfig({
   define: { __HQ_RELEASE__: JSON.stringify(release) },
   base: './',
