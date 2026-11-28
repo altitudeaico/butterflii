@@ -3,6 +3,7 @@ export function createInventoryAuthenticator(config:{hqUrl:string;hqPublishableK
  const origin=new URL(config.hqUrl)
  if(origin.protocol!=='https:'||origin.username||origin.password||origin.pathname!=='/'||origin.search||origin.hash)throw new Error('Invalid HQ origin')
  return async(token:string):Promise<{id:string;role:'super_admin'|'ops_admin'}|null>=>{
+ try{
  if(!token||token.length>16384)return null
  const headers={apikey:config.hqPublishableKey,Authorization:'Bearer '+token}
  const options={headers,redirect:'error' as const,cache:'no-store' as const}
@@ -16,5 +17,6 @@ export function createInventoryAuthenticator(config:{hqUrl:string;hqPublishableK
  const role=rows[0].role
  if(role!=='super_admin'&&role!=='ops_admin')return null
  return {id:user.id,role}
+ }catch{return null}
  }
 }
