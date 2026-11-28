@@ -1,3 +1,4 @@
+import { beginProtectedOperation, withUpdateLock } from '../lib/hq-update'
 import { useEffect, useRef, useState } from 'react'
 import { checkDiagnosticsAvailability, requestPaymentDiagnostics } from '../lib/payment-diagnostics-auth'
 import { createPermissionGuard } from '../lib/diagnostics-availability'
@@ -34,18 +35,19 @@ export function PaymentDiagnostics() {
     if(!parentId||checking.current||busy.current||attempted)return
     if(document.visibilityState!=='visible'||!document.hasFocus())return
     const ticket=guard.begin()
+    const finish=beginProtectedOperation()
     checking.current=true
     setIsChecking(true)
     setFeedback('checking')
     setAvailability(null)
     try{
-      const verified=await checkDiagnosticsAvailability(parentId)
+      const verified=await withUpdateLock('shared',()=>checkDiagnosticsAvailability(parentId))
       if(!guard.valid(ticket)||currentParent.current!==parentId||document.visibilityState!=='visible'||!document.hasFocus())return
       if(verified!==null&&verified.expiresAt>Date.now()){
         setAvailability({id:parentId,ticket,runId:verified.runId,expiry:Math.min(verified.expiresAt,Date.now()+15000)})
         setFeedback('ready')
       }else setFeedback('unavailable')
-    }catch{if(guard.valid(ticket))setFeedback('unavailable')}finally{checking.current=false;setIsChecking(false)}
+    }catch{if(guard.valid(ticket))setFeedback('unavailable')}finally{checking.current=false;setIsChecking(false);finish()}
   }
   const executionEnabled = !!parentId && availability?.id===parentId && guard.valid(availability.ticket) && availability.expiry>Date.now() && !attempted
 
@@ -56,17 +58,19 @@ export function PaymentDiagnostics() {
     const {ticket,expiry,runId}=availability
     const permitted=()=>guard.valid(ticket)&&currentParent.current===parentId&&Date.now()<expiry&&document.visibilityState==='visible'&&document.hasFocus()
     if(!permitted())return
+    const finish=beginProtectedOperation()
     busy.current = true
     setAttempted(true)
     setAvailability(null)
     setStatus('Checking sandbox connectivity…')
     try {
-      const result = await requestPaymentDiagnostics(profile.id,permitted,runId)
-      setStatus(executionFeedback(result.status))
+      const result = await withUpdateLock('shared',()=>requestPaymentDiagnostics(profile.id,permitted,runId))
+      setStatus(executionFeedback(result?.status ?? 'disabled'))
     } catch {
       setStatus('Test not verified. Stop and reconcile before another attempt.')
     } finally {
       busy.current = false
+      finish()
     }
   }
   if (loading || passwordRecovery || !session || !profile ||
