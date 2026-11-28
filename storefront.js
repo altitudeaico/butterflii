@@ -8,8 +8,24 @@ if(new URLSearchParams(location.search).get('basket-test')==='1'&&window.Butterf
 document.getElementById('basket-preview').hidden=false;
 document.getElementById('basket-destination').addEventListener('change',e=>window.ButterfliiBasket.setDestination(e.target.value));
 document.getElementById('basket-clear').onclick=()=>window.ButterfliiBasket.clear();
-document.getElementById('basket-checkout').onclick=()=>{document.getElementById('basket-message').textContent='Simulation only. Stock, prices and collection or delivery costs must be confirmed by the studio. No order has been placed.';};
-function addButton(card,slug){const b=document.createElement('button');b.type='button';b.textContent='Add to test basket';b.onclick=()=>{document.getElementById('status').textContent=window.ButterfliiBasket.add(slug)?'Added to test basket.':'Item unavailable or quantity limit reached.';};card.querySelector('div').append(b);}
+const confirm=window.ButterfliiConfirmation.createPreview(window.ButterfliiBasket);
+const panel=document.getElementById('confirmation-preview'),review=document.getElementById('basket-checkout');
+const money=n=>new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'}).format(n/100);
+document.getElementById('basket-preview').addEventListener('click',e=>{if(e.target!==review&&!panel.contains(e.target))panel.hidden=true;},true);
+document.getElementById('basket-destination').addEventListener('change',()=>panel.hidden=true);
+document.getElementById('confirmation-close').onclick=()=>{panel.hidden=true;review.focus();};
+review.onclick=()=>{
+ const receipt=confirm();
+ if(!receipt){panel.hidden=true;document.getElementById('basket-message').textContent='Choose collection or delivery and add at least one item to review the simulation.';return;}
+ document.getElementById('confirmation-reference').textContent='Fictional reference: '+receipt.reference;
+ const list=document.getElementById('confirmation-items');list.replaceChildren();
+ for(const line of receipt.lines){const li=document.createElement('li');const name=window.ARTWORKS[line.slug]?.name||(window.MERCHANDISE||[]).find(p=>p.id===line.slug)?.name||line.slug;li.textContent=name+' × '+line.quantity+' · '+money(line.subtotal);list.append(li);}
+ document.getElementById('confirmation-cost').textContent='Indicative subtotal: '+money(receipt.subtotal)+' · Final total not confirmed';
+ document.getElementById('confirmation-destination').textContent=receipt.destination+' · Costs and arrangements to be confirmed';
+ document.getElementById('basket-message').textContent='Simulation only. No order has been placed.';
+ panel.hidden=false;document.getElementById('confirmation-title').focus();
+};
+function addButton(card,slug){const b=document.createElement('button');b.type='button';b.textContent='Add to test basket';b.onclick=()=>{panel.hidden=true;document.getElementById('status').textContent=window.ButterfliiBasket.add(slug)?'Added to test basket.':'Item unavailable or quantity limit reached.';};card.querySelector('div').append(b);}
 Object.entries(window.ARTWORKS||{}).forEach(([slug,p],i)=>{if(!['sold','reserved','display'].includes(p.status))addButton(grid.children[i],slug);});
 (window.MERCHANDISE||[]).forEach((p,i)=>addButton(merch.children[i],p.id));
 }
