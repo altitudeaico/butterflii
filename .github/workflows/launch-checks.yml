@@ -14,8 +14,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/customer-experience.test.cjs tests/catalogue.test.cjs tests/public-boundary.test.cjs tests/basket.test.cjs tests/confirmation-preview.test.cjs tests/tracking-preview.test.cjs
-      - run: node --check gallery-render.js && node --check tracking-preview.js && node --check confirmation-preview.js && node --check basket.js && node --check storefront.js && node --check contact.js
+      - run: node --test tests/customer-experience.test.cjs tests/catalogue.test.cjs tests/public-boundary.test.cjs tests/basket.test.cjs tests/confirmation-preview.test.cjs tests/tracking-preview.test.cjs tests/care-preview.test.cjs
+      - run: node --check gallery-render.js && node --check care-preview.js && node --check tracking-preview.js && node --check confirmation-preview.js && node --check basket.js && node --check storefront.js && node --check contact.js
       - run: node scripts/build-public.cjs
   artwork:
     runs-on: ubuntu-latest
