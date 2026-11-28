@@ -34,3 +34,15 @@ BEGIN
  END LOOP;
  IF has_function_privilege('anon','fulfilment_sim.advance(text,text,integer,text,text,text,text)','EXECUTE') OR has_function_privilege('authenticated','fulfilment_sim.advance(text,text,integer,text,text,text,text)','EXECUTE') THEN RAISE EXCEPTION 'Unexpected grant'; END IF;
 END $$;
+INSERT INTO fulfilment_sim.orders(id,mode) VALUES ('DEMO-DAMAGE','delivery');
+DO $$
+BEGIN
+ PERFORM fulfilment_sim.advance('DEMO-DAMAGE','damage',0,'dad','super_admin','exception','damaged');
+ IF NOT EXISTS(SELECT 1 FROM fulfilment_sim.orders WHERE id='DEMO-DAMAGE' AND stage='exception' AND exception_reason='damaged') THEN RAISE EXCEPTION 'Damage not recorded'; END IF;
+ PERFORM fulfilment_sim.advance('DEMO-DAMAGE','resolve',1,'mum','ops_admin','resolve','repack');
+ BEGIN
+  PERFORM fulfilment_sim.advance('DEMO-DAMAGE','dispatch',2,'dad','super_admin','dispatch','DEMO-TRACK');
+  RAISE EXCEPTION 'Unexpected success';
+ EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'Invalid dispatch' THEN RAISE; END IF;
+ END;
+END $$;
