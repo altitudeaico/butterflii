@@ -1,3 +1,6 @@
+import { FulfilmentWorkspace } from '../FulfilmentWorkspace'
+import { BusinessDashboard } from '../BusinessDashboard'
+import { MarketingWorkspace } from '../MarketingWorkspace'
 import { OrderPreview } from '../OrderPreview'
 import { PaymentDiagnostics } from '../PaymentDiagnostics'
 import { FamilyInventoryTest } from '../FamilyInventoryTest'
@@ -13,10 +16,13 @@ export function OpsAdminHome() {
       <button onClick={signOut} className="text-sm underline">Sign out</button>
     </header>
     <p className="text-sm text-brand-dark/70">Review artwork and help manage the studio.</p>
+    <BusinessDashboard />
+    <MarketingWorkspace />
     <ArtworkWorkspace />
     <CatalogueWorkspace />
     <PaymentDiagnostics />
     <FamilyInventoryTest />
     <OrderPreview />
+    <FulfilmentWorkspace />
   </main>
 }
