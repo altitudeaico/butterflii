@@ -9,7 +9,7 @@ export function PaymentDiagnostics() {
   const [status, setStatus] = useState('No test executed from this panel.')
   const parentId = !loading && !passwordRecovery && session && profile && profile.id === session.user.id &&
     ['super_admin','ops_admin'].includes(profile.role) ? profile.id : null
-  const [availability,setAvailability] = useState<{id:string;expiry:number;ticket:number}|null>(null)
+  const [availability,setAvailability] = useState<{id:string;expiry:number;ticket:number;runId:string}|null>(null)
   const [attempted,setAttempted] = useState(false)
   const checking = useRef(false)
   const guard = useRef(createPermissionGuard()).current
@@ -33,8 +33,8 @@ export function PaymentDiagnostics() {
     checking.current=true
     setAvailability(null)
     try{
-      const expiry=await checkDiagnosticsAvailability(parentId)
-      if(expiry!==null&&guard.valid(ticket)&&currentParent.current===parentId&&document.visibilityState==='visible'&&document.hasFocus())setAvailability({id:parentId,ticket,expiry:Math.min(expiry,Date.now()+15000)})
+      const verified=await checkDiagnosticsAvailability(parentId)
+      if(verified!==null&&guard.valid(ticket)&&currentParent.current===parentId&&document.visibilityState==='visible'&&document.hasFocus())setAvailability({id:parentId,ticket,runId:verified.runId,expiry:Math.min(verified.expiresAt,Date.now()+15000)})
     }finally{checking.current=false}
   }
   const executionEnabled = !!parentId && availability?.id===parentId && guard.valid(availability.ticket) && availability.expiry>Date.now() && !attempted
@@ -43,7 +43,7 @@ export function PaymentDiagnostics() {
     if (!executionEnabled || busy.current || loading || passwordRecovery || !session || !profile ||
         profile.id !== session.user.id || !['super_admin', 'ops_admin'].includes(profile.role)) return
     if(!availability)return
-    const {ticket,expiry}=availability
+    const {ticket,expiry,runId}=availability
     const permitted=()=>guard.valid(ticket)&&currentParent.current===parentId&&Date.now()<expiry&&document.visibilityState==='visible'&&document.hasFocus()
     if(!permitted())return
     busy.current = true
@@ -51,7 +51,7 @@ export function PaymentDiagnostics() {
     setAvailability(null)
     setStatus('Checking sandbox connectivity…')
     try {
-      const result = await requestPaymentDiagnostics(profile.id,permitted)
+      const result = await requestPaymentDiagnostics(profile.id,permitted,runId)
       setStatus(result.status === 'success'
         ? 'Sandbox session verified: £13.50 GBP. Reconcile in Stripe before any further attempt.'
         : result.status === 'disabled' ? 'Diagnostics execution disabled.'
