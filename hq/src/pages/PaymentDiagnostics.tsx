@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { checkDiagnosticsAvailability, requestPaymentDiagnostics } from '../lib/payment-diagnostics-auth'
+import { createPermissionGuard } from '../lib/diagnostics-availability'
 import { useAuth } from '../auth/useAuth'
 
 export function PaymentDiagnostics() {
@@ -8,39 +9,49 @@ export function PaymentDiagnostics() {
   const [status, setStatus] = useState('No test executed from this panel.')
   const parentId = !loading && !passwordRecovery && session && profile && profile.id === session.user.id &&
     ['super_admin','ops_admin'].includes(profile.role) ? profile.id : null
-  const [availability,setAvailability] = useState<{id:string;expiry:number}|null>(null)
+  const [availability,setAvailability] = useState<{id:string;expiry:number;ticket:number}|null>(null)
   const [attempted,setAttempted] = useState(false)
   const checking = useRef(false)
+  const guard = useRef(createPermissionGuard()).current
+  const identity = useRef(session?.access_token)
+  if(identity.current!==session?.access_token){identity.current=session?.access_token;guard.invalidate()}
+  const currentParent = useRef(parentId)
+  if(currentParent.current!==parentId){currentParent.current=parentId;guard.invalidate()}
   useEffect(()=>{
     setAvailability(null)
     if(!parentId)return
-    let cancelled=false
-    const clear=()=>setAvailability(null)
+    const clear=()=>{guard.invalidate();setAvailability(null)}
     window.addEventListener('blur',clear)
     document.addEventListener('visibilitychange',clear)
     const timer=setInterval(()=>setAvailability(v=>v&&v.expiry>Date.now()?v:null),1000)
-    return ()=>{cancelled=true;clearInterval(timer);window.removeEventListener('blur',clear);document.removeEventListener('visibilitychange',clear);if(cancelled)checking.current=false}
-  },[parentId])
+    return ()=>{guard.invalidate();clearInterval(timer);window.removeEventListener('blur',clear);document.removeEventListener('visibilitychange',clear)}
+  },[parentId,session?.access_token,guard])
   async function refreshAvailability(){
     if(!parentId||checking.current||busy.current||attempted)return
+    if(document.visibilityState!=='visible'||!document.hasFocus())return
+    const ticket=guard.begin()
     checking.current=true
     setAvailability(null)
     try{
       const expiry=await checkDiagnosticsAvailability(parentId)
-      if(expiry!==null)setAvailability({id:parentId,expiry:Math.min(expiry,Date.now()+15000)})
+      if(expiry!==null&&guard.valid(ticket)&&currentParent.current===parentId&&document.visibilityState==='visible'&&document.hasFocus())setAvailability({id:parentId,ticket,expiry:Math.min(expiry,Date.now()+15000)})
     }finally{checking.current=false}
   }
-  const executionEnabled = !!parentId && availability?.id===parentId && availability.expiry>Date.now() && !attempted
+  const executionEnabled = !!parentId && availability?.id===parentId && guard.valid(availability.ticket) && availability.expiry>Date.now() && !attempted
 
   async function runDiagnostics() {
     if (!executionEnabled || busy.current || loading || passwordRecovery || !session || !profile ||
         profile.id !== session.user.id || !['super_admin', 'ops_admin'].includes(profile.role)) return
+    if(!availability)return
+    const {ticket,expiry}=availability
+    const permitted=()=>guard.valid(ticket)&&currentParent.current===parentId&&Date.now()<expiry&&document.visibilityState==='visible'&&document.hasFocus()
+    if(!permitted())return
     busy.current = true
     setAttempted(true)
     setAvailability(null)
     setStatus('Checking sandbox connectivity…')
     try {
-      const result = await requestPaymentDiagnostics(profile.id)
+      const result = await requestPaymentDiagnostics(profile.id,permitted)
       setStatus(result.status === 'success'
         ? 'Sandbox session verified: £13.50 GBP. Reconcile in Stripe before any further attempt.'
         : result.status === 'disabled' ? 'Diagnostics execution disabled.'
