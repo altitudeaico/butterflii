@@ -13,12 +13,13 @@ function reply(status:number,body:object){return new Response(JSON.stringify(bod
 export function createProtectedTestRunner(config:Config,deps:Dependencies){
  return async(request:Request):Promise<Response>=>{
   if(request.method!=='POST')return reply(405,{error:'Method not allowed'})
-  const active=()=>{const now=deps.now();return config.enabled===true&&Number.isSafeInteger(now)&&Number.isSafeInteger(config.startsAt)&&Number.isSafeInteger(config.expiresAt)&&config.startsAt<=now&&now<config.expiresAt&&config.expiresAt-config.startsAt<=3600000&&uuid.test(config.runId)}
+  const active=()=>{const now=deps.now();return config.enabled===true&&Number.isSafeInteger(now)&&Number.isSafeInteger(config.startsAt)&&Number.isSafeInteger(config.expiresAt)&&config.startsAt<=now&&now<config.expiresAt&&config.expiresAt-config.startsAt<=1800000&&uuid.test(config.runId)}
   if(!active())return reply(503,{error:'Test unavailable'})
   if(request.headers.get('Origin')!==origin)return reply(403,{error:'Forbidden'})
   const token=request.headers.get('Authorization')?.match(/^Bearer ([A-Za-z0-9._-]{1,16384})$/)?.[1]
   if(!token)return reply(401,{error:'Authentication required'})
-  if(request.body!==null||new URL(request.url).search)return reply(400,{error:'Test parameters not accepted'})
+  const params=new URL(request.url).searchParams
+  if(request.body!==null||[...params.keys()].length!==1||params.get('runId')!==config.runId)return reply(409,{error:'Activation mismatch'})
   try{
    const parent=await deps.authenticate(token)
    if(!parent||typeof parent.id!=='string'||!parent.id||!['super_admin','ops_admin'].includes(parent.role))return reply(403,{error:'Forbidden'})

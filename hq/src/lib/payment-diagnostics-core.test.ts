@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createDiagnosticsRequester, validateDiagnosticsResponse } from './payment-diagnostics-core.ts'
 
+const runId='12345678-1234-4234-8234-123456789abc'
 const valid = { mode: 'test', session_id: 'cs_test_mock', expected_currency: 'gbp', actual_currency: 'gbp', expected_total_pence: 1350, actual_total_pence: 1350 }
 function fixture(enabled = true, role = 'super_admin') {
   let calls = 0, authCalls = 0
@@ -11,7 +12,7 @@ function fixture(enabled = true, role = 'super_admin') {
     async getProfile(id) { return { id, role } },
     async request(url, init) {
       calls++
-      assert.equal(url, 'https://butterflii.olatoyefirm.workers.dev/api/internal/stripe-test')
+      assert.equal(url, 'https://butterflii.olatoyefirm.workers.dev/api/internal/stripe-test?runId='+runId)
       assert.equal(init?.method, 'POST')
       assert.deepEqual(init?.headers, { Authorization: 'Bearer mock-token' })
       assert.equal(init?.body, undefined)
@@ -22,7 +23,8 @@ function fixture(enabled = true, role = 'super_admin') {
     schedule(callback, ms) { assert.equal(ms, 20000); fire = callback; return 1 as unknown as ReturnType<typeof setTimeout> },
     cancel() {},
   }
-  return { deps, run: createDiagnosticsRequester(enabled, deps), calls: () => calls, authCalls: () => authCalls, timeout: () => fire() }
+  const raw=createDiagnosticsRequester(enabled,deps)
+  return { deps, raw, run:(id:string,permitted:()=>boolean=()=>true)=>raw(id,permitted,runId), calls: () => calls, authCalls: () => authCalls, timeout: () => fire() }
 }
 test('disabled gate prevents authentication and network', async () => {
   const f = fixture(false)
@@ -90,4 +92,14 @@ test('non-200 and malformed JSON fail closed', async () => {
     const f = fixture(); f.deps.request = async () => response
     assert.deepEqual(await f.run('parent'), { status: 'uncertain' })
   }
+})
+
+test('permission revoked during profile lookup blocks POST',async()=>{
+ const f=fixture();let permitted=true
+ f.deps.getProfile=async id=>{permitted=false;return {id,role:'super_admin'}}
+ assert.deepEqual(await f.run('parent',()=>permitted),{status:'disabled'});assert.equal(f.calls(),0)
+})
+
+test('missing or malformed run ID blocks authentication and network',async()=>{
+ const f=fixture();for(const id of [undefined,'','bad',runId.toUpperCase()])assert.deepEqual(await f.raw('parent',()=>true,id),{status:'disabled'});assert.equal(f.authCalls(),0);assert.equal(f.calls(),0)
 })

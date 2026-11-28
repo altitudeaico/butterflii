@@ -8,7 +8,7 @@ function fixture(overrides={},role='super_admin',fail=false){
  const handler=createProtectedTestRunner({...config,...overrides},{now:()=>1000,authenticate:async()=>({id:'parent',role}),createSession:async(c,id,q)=>{calls.push({c,id,q});if(fail)throw Error('rk_test_sensitive');return {id:'cs_test_fixture',currency:'gbp',amount_total:1350,url:'https://checkout.stripe.com/c/pay/test'}}})
  return {handler,calls}
 }
-function req(init:RequestInit={},suffix=''){return new Request('https://worker.example/api/test'+suffix,{method:'POST',headers,...init})}
+function req(init:RequestInit={},suffix='?runId='+config.runId){return new Request('https://worker.example/api/test'+suffix,{method:'POST',headers,...init})}
 test('parents use fixed test quote and run id, no secret or URL returned',async()=>{
  for(const role of ['super_admin','ops_admin']){
  const {handler,calls}=fixture({},role)
@@ -25,7 +25,7 @@ test('disabled, expired, excessive window, invalid run id and live or missing ke
 })
 test('wrong method, origin, token, role and client parameters never reach Stripe',async()=>{
  const {handler,calls}=fixture()
- for(const [request,status] of [[req({method:'GET'}),405],[req({headers:{...headers,Origin:'https://evil.example'}}),403],[req({headers:{Origin:headers.Origin}}),401],[req({body:'{}'}),400],[req({},'?price=1'),400]] as const)assert.equal((await handler(request)).status,status)
+ for(const [request,status] of [[req({method:'GET'}),405],[req({headers:{...headers,Origin:'https://evil.example'}}),403],[req({headers:{Origin:headers.Origin}}),401],[req({body:'{}'}),409],[req({},'?price=1'),409]] as const)assert.equal((await handler(request)).status,status)
  assert.equal(calls.length,0)
  const artist=fixture({},'artist');assert.equal((await artist.handler(req())).status,403);assert.equal(artist.calls.length,0)
 })
@@ -58,3 +58,5 @@ test('runner rejects amount or currency mismatches even from injected checkout d
  const r=await handler(req());assert.equal(r.status,502);assert.deepEqual(await r.json(),{error:'Test failed'})
  }
 })
+
+test('missing, changed and duplicate run IDs never reach Stripe',async()=>{const f=fixture();for(const suffix of ['', '?runId=other','?runId='+config.runId+'&runId='+config.runId,'?runId='+config.runId+'&extra=1'])assert.equal((await f.handler(req({},suffix))).status,409);assert.equal(f.calls.length,0)})

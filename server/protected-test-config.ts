@@ -1,3 +1,4 @@
+import {isHqPublishableKey} from './hq-publishable-key.ts'
 type Runtime={
  STRIPE_TEST_ENABLED?:string
  STRIPE_TEST_SECRET_KEY?:string
@@ -15,9 +16,9 @@ function timestamp(value:unknown){
 export function readProtectedTestConfig(env:Runtime,now:number){
  if(env.STRIPE_TEST_ENABLED!=='true'||!Number.isSafeInteger(now))return null
  const startsAt=timestamp(env.STRIPE_TEST_START_MS),expiresAt=timestamp(env.STRIPE_TEST_EXPIRY_MS)
- if(!Number.isSafeInteger(startsAt)||!Number.isSafeInteger(expiresAt)||startsAt>now||expiresAt<=now||expiresAt-startsAt>3600000)return null
+ if(!Number.isSafeInteger(startsAt)||!Number.isSafeInteger(expiresAt)||startsAt>now||expiresAt<=now||expiresAt-startsAt>1800000)return null
  if(typeof env.STRIPE_TEST_RUN_ID!=='string'||!uuid.test(env.STRIPE_TEST_RUN_ID))return null
  if(typeof env.STRIPE_TEST_SECRET_KEY!=='string'||!/^rk_test_[A-Za-z0-9]+$/.test(env.STRIPE_TEST_SECRET_KEY))return null
- if(env.HQ_URL!=='https://ypyxshljancxlvtjlpyo.supabase.co'||typeof env.HQ_PUBLISHABLE_KEY!=='string'||!env.HQ_PUBLISHABLE_KEY||/\s/.test(env.HQ_PUBLISHABLE_KEY))return null
+ if(env.HQ_URL!=='https://ypyxshljancxlvtjlpyo.supabase.co'||!isHqPublishableKey(env.HQ_PUBLISHABLE_KEY))return null
  return {config:{enabled:true,secret:env.STRIPE_TEST_SECRET_KEY,runId:env.STRIPE_TEST_RUN_ID,startsAt,expiresAt},hq:{hqUrl:env.HQ_URL,hqPublishableKey:env.HQ_PUBLISHABLE_KEY}}
 }
