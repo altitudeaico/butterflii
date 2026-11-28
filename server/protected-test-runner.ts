@@ -18,7 +18,8 @@ export function createProtectedTestRunner(config:Config,deps:Dependencies){
   if(request.headers.get('Origin')!==origin)return reply(403,{error:'Forbidden'})
   const token=request.headers.get('Authorization')?.match(/^Bearer ([A-Za-z0-9._-]{1,16384})$/)?.[1]
   if(!token)return reply(401,{error:'Authentication required'})
-  if(request.body!==null||new URL(request.url).search)return reply(400,{error:'Test parameters not accepted'})
+  const params=new URL(request.url).searchParams
+  if(request.body!==null||[...params.keys()].length!==1||params.get('runId')!==config.runId)return reply(409,{error:'Activation mismatch'})
   try{
    const parent=await deps.authenticate(token)
    if(!parent||typeof parent.id!=='string'||!parent.id||!['super_admin','ops_admin'].includes(parent.role))return reply(403,{error:'Forbidden'})
