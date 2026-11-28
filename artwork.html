@@ -103,7 +103,7 @@ footer{background:var(--dark);padding:48px;text-align:center;}
   .hamburger{display:flex;}
 }
 </style>
-<style>nav a:focus-visible,button:focus-visible{outline:3px solid #b35ae0;outline-offset:3px}header nav{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}header nav a{margin:0 6px;padding:5px 0}@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}</style><style>[hidden]{display:none!important}</style><style>.hamburger{min-width:44px;min-height:44px;justify-content:center;align-items:center}a:focus-visible,button:focus-visible{outline:3px solid #76249d;outline-offset:4px}.art-img-wrap img,.art-thumb img{object-fit:contain!important;background:#fff8fc}@media(max-width:480px){.art-footer{flex-wrap:wrap;gap:12px}.mobile-menu{max-height:calc(100dvh - 80px);overflow:auto}}</style></head>
+<style>nav a:focus-visible,button:focus-visible{outline:3px solid #b35ae0;outline-offset:3px}header nav{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}header nav a{margin:0 6px;padding:5px 0}@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}</style><style>[hidden]{display:none!important}</style><style>.hamburger{min-width:44px;min-height:44px;justify-content:center;align-items:center}a:focus-visible,button:focus-visible{outline:3px solid #76249d;outline-offset:4px}.art-img-wrap img,.art-thumb img{object-fit:contain!important;background:#fff8fc}@media(max-width:480px){.art-footer{flex-wrap:wrap;gap:12px}.mobile-menu{max-height:calc(100dvh - 80px);overflow:auto}}</style><style>.piece-img-wrap{overflow:visible}.piece-img-wrap>img{object-fit:contain;max-width:100%;height:auto}.piece-specs{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;margin:20px 0}.piece-specs dt{font-weight:700}.piece-specs dd{margin:0}#view-image,#close-image{padding:12px 20px;font:inherit;color:#76249d;background:white;border:1px solid #76249d;border-radius:24px;cursor:pointer}#image-dialog{margin:auto;padding:20px;max-width:min(92vw,900px);max-height:90dvh;border:0;border-radius:16px;overflow:auto}#image-dialog::backdrop{background:#2a0a3ecc}#large-image{display:block;max-width:100%;max-height:65dvh;object-fit:contain;margin:12px auto}#related-art{margin-top:40px}#related-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:16px}#related-grid a{color:#76249d;text-decoration:underline}#related-grid img{display:block;width:100%;aspect-ratio:4/3;object-fit:contain;background:#fff8fc}</style></head>
 <body>
 
 <!-- PROMO BANNER -->
@@ -134,12 +134,12 @@ footer{background:var(--dark);padding:48px;text-align:center;}
 
   <div class="piece-wrap" id="piece-wrap" style="display:none">
     <div class="piece-img-wrap">
-      <img id="piece-img" alt="">
+      <img id="piece-img" alt=""><button type="button" id="view-image">View larger artwork</button><dialog id="image-dialog" aria-labelledby="image-title"><h2 id="image-title">Artwork preview</h2><img id="large-image" alt=""><button type="button" id="close-image" autofocus>Close artwork preview</button></dialog>
     </div>
     <div>
       <div class="piece-medium" id="piece-medium"></div>
       <h1 class="piece-name" id="piece-name"></h1>
-      <p class="piece-desc" id="piece-desc"></p>
+      <p class="piece-desc" id="piece-desc"></p><dl class="piece-specs"><dt>Materials</dt><dd id="piece-material"></dd><dt>Dimensions</dt><dd>To be confirmed by the studio</dd><dt>Framing</dt><dd>To be confirmed by the studio</dd></dl><p id="piece-availability" role="status"></p><p>Online orders and payments are not open yet. All enquiries are handled by the parent-managed studio.</p>
       <div class="piece-footer">
         <div class="piece-price" id="piece-price"></div>
         <a href="contact.html" id="piece-buy" class="buy-btn-lg">Enquire about availability</a>
@@ -148,7 +148,7 @@ footer{background:var(--dark);padding:48px;text-align:center;}
     </div>
   </div>
 
-  <div class="piece-notfound" id="piece-notfound" style="display:none;">
+  <section id="related-art" hidden aria-labelledby="related-title"><h2 id="related-title">Explore more artwork</h2><div id="related-grid"></div></section><noscript><p>For artwork details without JavaScript, <a href="shop.html">browse the collection</a>.</p></noscript><div class="piece-notfound" id="piece-notfound" style="display:none;">
     <p>We couldn't find that piece.</p>
     <a href="gallery.html" class="buy-btn-lg">Back to the Gallery</a>
   </div>
@@ -185,14 +185,25 @@ function loadPiece() {
   document.getElementById('piece-medium').textContent = piece.medium;
   document.getElementById('piece-name').textContent = piece.name;
   document.getElementById('piece-desc').textContent = piece.desc;
-  document.getElementById('piece-price').textContent = ['sold','reserved','display'].includes(piece.status) ? '' : piece.price;
+  document.getElementById('piece-material').textContent=piece.medium;
+  const unavailable=['sold','reserved','display'].includes(piece.status);
+  document.getElementById('piece-price').textContent=unavailable?'':piece.price+(piece.status==='available'?'':' · Indicative price');
+  document.getElementById('piece-availability').textContent=({sold:'Sold',reserved:'Currently reserved',display:'Gallery only',available:'Availability subject to confirmation','pending-review':'Availability and price awaiting studio confirmation'})[piece.status]||'Availability awaiting studio confirmation';
+  const dialog=document.getElementById('image-dialog'),large=document.getElementById('large-image'),view=document.getElementById('view-image');
+  large.src=piece.image;large.alt=piece.name+' painting';document.getElementById('image-title').textContent=piece.name;
+  view.addEventListener('click',()=>dialog.showModal());document.getElementById('close-image').addEventListener('click',()=>dialog.close());dialog.addEventListener('close',()=>view.focus());
+  const related=document.getElementById('related-grid');
+  for(const [key,item] of Object.entries(ARTWORKS).filter(([key])=>key!==slug).sort((a,b)=>Number(b[1].medium===piece.medium)-Number(a[1].medium===piece.medium)).slice(0,3)){
+    const link=document.createElement('a');link.href='artwork.html?piece='+encodeURIComponent(key);const img=document.createElement('img');img.src=item.image;img.alt='';img.loading='lazy';const label=document.createElement('span');label.textContent=item.name;link.append(img,label);related.append(link);
+  }
+  document.getElementById('related-art').hidden=!related.children.length;
   const buy = document.getElementById('piece-buy');
   buy.href = 'contact.html?category=General%20enquiry&piece='+encodeURIComponent(slug);
   buy.textContent = 'Enquire about availability';
   const region=document.getElementById('delivery-region');
   if(['sold','reserved','display'].includes(piece.status)){buy.hidden=true;buy.style.display='none';region.parentElement.hidden=true;region.parentElement.style.display='none';document.querySelector('.piece-note').textContent=({sold:'Sold',reserved:'Currently reserved',display:'Gallery only'})[piece.status];return;}
   document.querySelector('.piece-note').textContent=piece.status==='available'?'One original available, subject to confirmation.':'Availability is subject to studio confirmation.';
-  region.addEventListener('change',()=>{buy.href='contact.html?category=Delivery%20quote&piece='+encodeURIComponent(slug)+'&region='+encodeURIComponent(region.value);buy.textContent='Request availability and delivery quote';document.getElementById('delivery-note').textContent='We will confirm delivery costs and availability before you pay. International orders may incur local import charges.';});
+  region.addEventListener('change',()=>{buy.href='contact.html?category=Delivery%20quote&piece='+encodeURIComponent(slug)+'&region='+encodeURIComponent(region.value);buy.textContent=region.value?'Request availability and delivery quote':'Enquire about availability';if(!region.value)buy.href='contact.html?category=General%20enquiry&piece='+encodeURIComponent(slug);document.getElementById('delivery-note').textContent='We will confirm delivery costs and availability before you pay. International orders may incur local import charges.';});
 }
 loadPiece();
 document.getElementById('share-piece').addEventListener('click',async()=>{const slug=new URLSearchParams(location.search).get('piece');if(!ARTWORKS||!Object.prototype.hasOwnProperty.call(ARTWORKS,slug))return;const shareUrl=new URL('art/'+encodeURIComponent(slug)+'.html',location.href).href;try{if(navigator.share){await navigator.share({title:document.title,url:shareUrl});}else if(navigator.clipboard){await navigator.clipboard.writeText(shareUrl);document.getElementById('share-status').textContent='Artwork link copied.';}else{prompt('Copy artwork link',shareUrl);}}catch(e){if(e.name!=='AbortError')prompt('Copy artwork link',shareUrl);}});
