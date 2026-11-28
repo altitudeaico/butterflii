@@ -1,4 +1,4 @@
-import {useEffect,useState} from 'react'
+import {useEffect,useRef,useState} from 'react'
 import {useAuth} from '../auth/useAuth'
 type Event={event_id:string;actor:string;action:string;detail:string|null;version:number}
 type Order={id:string;mode:string;stage:string;version:number;checks:string[];tracking:string|null;exception_reason:string|null;events:Event[]}
@@ -14,21 +14,25 @@ function Board({token,transport}:{token:string;transport:SimulationTransport}){
  const [message,setMessage]=useState('')
  const [busy,setBusy]=useState(true)
  const [tracking,setTracking]=useState('')
- const [controller]=useState(()=>new AbortController())
+ const current=useRef<AbortController|null>(null)
  useEffect(()=>{
+  const controller=new AbortController()
+  current.current=controller
   let active=true
   transport(token,undefined,controller.signal).then(r=>{if(active){if(r.status===200&&r.orders)setOrders(r.orders);else setMessage('Simulation unavailable')}}).catch(()=>{if(active)setMessage('Simulation unavailable')}).finally(()=>{if(active)setBusy(false)})
-  return()=>{active=false;controller.abort()}
- },[token,transport,controller])
+  return()=>{active=false;controller.abort();if(current.current===controller)current.current=null}
+ },[token,transport])
  const order=orders.find(o=>o.id===selected)||orders[0]
  async function act(action:string,detail?:string){
-  if(!order||busy)return
+  const controller=current.current
+  if(!order||busy||!controller||controller.signal.aborted)return
   setBusy(true);setMessage('')
   try{
    const r=await transport(token,{orderId:order.id,eventId:crypto.randomUUID(),version:order.version,action,detail},controller.signal)
    if(controller.signal.aborted)return
    if((r.status===200||r.status===409)&&r.orders)setOrders(r.orders)
    if(r.status===409)setMessage('Order changed by another parent. Latest state loaded; review before retrying.')
+   else if(r.status===401||r.status===403){setOrders([]);setMessage('Session not authorised')}
    else if(r.status!==200)setMessage('Action rejected')
   }catch{if(!controller.signal.aborted)setMessage('Simulation unavailable')}finally{if(!controller.signal.aborted)setBusy(false)}
  }
