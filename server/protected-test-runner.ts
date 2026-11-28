@@ -3,7 +3,7 @@ type Parent={id:string;role:string}
 type Quote=ReturnType<typeof quoteBasket>
 type Dependencies={
  authenticate:(token:string)=>Promise<Parent|null>
- createSession:(config:{secret:string;origin:string},orderId:string,quote:Quote)=>Promise<{id:string;url:string}>
+ createSession:(config:{secret:string;origin:string},orderId:string,quote:Quote)=>Promise<{id:string;url:string;currency:string;amount_total:number}>
  now:()=>number
 }
 type Config={enabled:boolean;secret?:string;runId:string;startsAt:number;expiresAt:number}
@@ -27,8 +27,8 @@ export function createProtectedTestRunner(config:Config,deps:Dependencies){
    const quote=quoteBasket([{slug:'connectivity-test',quantity:1}],[{slug:'connectivity-test',name:'Butterflii Test Product',kind:'merchandise',price_pence:1000,stock:1,available:true}],350)
    const session=await deps.createSession({secret:config.secret,origin},config.runId,quote)
    const url=new URL(session.url)
-   if(typeof session.id!=='string'||!/^cs_test_[A-Za-z0-9_]+$/.test(session.id)||url.origin!=='https://checkout.stripe.com'||url.username||url.password)return reply(502,{error:'Test failed'})
-   return reply(200,{mode:'test',session_id:session.id,expected_currency:'gbp',expected_total_pence:1350})
+   if(typeof session.id!=='string'||!/^cs_test_[A-Za-z0-9_]+$/.test(session.id)||url.origin!=='https://checkout.stripe.com'||url.username||url.password||session.currency!==quote.currency||!Number.isSafeInteger(session.amount_total)||session.amount_total!==quote.total_pence)return reply(502,{error:'Test failed'})
+   return reply(200,{mode:'test',session_id:session.id,expected_currency:'gbp',expected_total_pence:1350,actual_currency:session.currency,actual_total_pence:session.amount_total})
   }catch{return reply(502,{error:'Test failed'})}
  }
 }
