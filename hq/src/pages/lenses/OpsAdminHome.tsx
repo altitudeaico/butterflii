@@ -1,3 +1,4 @@
+import { MarketingWorkspace } from '../MarketingWorkspace'
 import { PaymentDiagnostics } from '../PaymentDiagnostics'
 import { FamilyInventoryTest } from '../FamilyInventoryTest'
 import { CatalogueWorkspace } from '../CatalogueWorkspace'
@@ -12,6 +13,7 @@ export function OpsAdminHome() {
       <button onClick={signOut} className="text-sm underline">Sign out</button>
     </header>
     <p className="text-sm text-brand-dark/70">Review artwork and help manage the studio.</p>
+    <MarketingWorkspace />
     <ArtworkWorkspace />
     <CatalogueWorkspace />
     <PaymentDiagnostics />
