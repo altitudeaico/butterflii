@@ -13,6 +13,6 @@ export async function protectedTestStatus(request:Request,env:Runtime):Promise<R
   const parent=await createInventoryAuthenticator({hqUrl:env.HQ_URL,hqPublishableKey:env.HQ_PUBLISHABLE_KEY})(token)
   if(!parent)return reply(403,{error:'Forbidden'})
   const settings=readProtectedTestConfig(env,Date.now())
-  return reply(200,settings?{available:true,expiresAt:settings.config.expiresAt}:{available:false})
+  return reply(200,settings?{available:true,runId:settings.config.runId,expiresAt:settings.config.expiresAt}:{available:false})
  }catch{return reply(503,{available:false})}
 }
