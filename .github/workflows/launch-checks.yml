@@ -74,3 +74,5 @@ jobs:
 
           createdb -h localhost -U postgres stock_reservation_test
           psql -h localhost -U postgres -d stock_reservation_test -v ON_ERROR_STOP=1 -f database/stock-reservation-test.sql
+
+          bash database/order-lifecycle-test.sh
