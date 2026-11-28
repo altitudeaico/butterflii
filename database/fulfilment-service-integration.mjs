@@ -22,3 +22,17 @@ assert.equal((await conflict.json()).orders.find(o=>o.id===c.orderId).version,1)
 assert.equal((await handler()(req('parent',{...c,eventId:'resolve',version:1,action:'resolve',detail:'repack'}))).status,200)
 assert.equal((await handler()(req('parent',{...c,eventId:'dispatch',version:2,action:'dispatch',detail:'DEMO-TRACK'}))).status,422)
 console.log('PASS: authenticated persistence, damage, conflict recovery and durable history')
+
+assert.equal((await handler()(new Request('http://fixture.invalid/fulfilment'))).status,401)
+assert.equal((await handler()(req('invalid'))).status,403)
+assert.equal((await handler()(req('artist'))).status,403)
+assert.equal((await handler()(req('parent',c))).status,409)
+const before=sql("SELECT version||':'||stage FROM fulfilment_sim.orders WHERE id='DEMO-SERVICE'")
+sql("ALTER TABLE fulfilment_sim.events ADD CONSTRAINT fixture_rollback CHECK(event_id <> 'rollback-test')")
+try{
+ const rejected=await handler()(req('parent',{...c,eventId:'rollback-test',version:2,action:'check',detail:'protected'}))
+ assert.equal(rejected.status,503)
+ assert.equal(sql("SELECT version||':'||stage FROM fulfilment_sim.orders WHERE id='DEMO-SERVICE'"),before)
+ assert.equal(sql("SELECT cardinality(checks) FROM fulfilment_sim.orders WHERE id='DEMO-SERVICE'"),'0')
+ assert.equal(sql("SELECT count(*) FROM fulfilment_sim.events WHERE order_id='DEMO-SERVICE'"),'2')
+}finally{sql("ALTER TABLE fulfilment_sim.events DROP CONSTRAINT fixture_rollback")}
