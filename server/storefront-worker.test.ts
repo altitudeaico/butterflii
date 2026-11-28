@@ -82,3 +82,42 @@ test('preview and alternate Worker hosts cannot activate sandbox route',async t=
  }
  assert.equal(mock.mock.callCount(),0)
 })
+
+test('status is read-only, parent authenticated and fail closed',async t=>{
+ const now=1795888800000,id='11111111-1111-4111-8111-111111111111'
+ let clock=now,role='super_admin',fail=false,expire=false
+ t.mock.method(Date,'now',()=>clock)
+ const env={ASSETS:{async fetch(){throw Error('unexpected asset')}},STRIPE_TEST_SECRET_KEY:'rk_test_fixture',STRIPE_TEST_ENABLED:'true',STRIPE_TEST_RUN_ID:'12345678-1234-4234-8234-123456789abc',STRIPE_TEST_START_MS:String(now-1000),STRIPE_TEST_EXPIRY_MS:String(now+60000),HQ_URL:'https://ypyxshljancxlvtjlpyo.supabase.co',HQ_PUBLISHABLE_KEY:'fixture-public'}
+ const mock=t.mock.method(globalThis,'fetch',async(input:string|URL)=>{
+ const u=new URL(input);assert.equal(u.origin,env.HQ_URL)
+ if(fail)throw Error('fixture secret')
+ if(u.pathname==='/auth/v1/user')return Response.json({id})
+ assert.equal(u.pathname,'/rest/v1/profiles')
+ if(expire)clock=now+60000
+ return Response.json([{id,role}])
+ })
+ const url='https://butterflii.olatoyefirm.workers.dev/api/internal/stripe-test/status'
+ const headers={Origin:'https://butterfliiartstudio.com',Authorization:'Bearer fixture'}
+ const get=(override={},init:RequestInit={},suffix='')=>worker.fetch(new Request(url+suffix,{headers,...init}),{...env,...override})
+ for(role of ['super_admin','ops_admin']){
+ const r=await get();assert.equal(r.status,200);assert.deepEqual(await r.json(),{available:true,expiresAt:now+60000});assert.equal(r.headers.get('cache-control'),'no-store')
+ }
+ role='artist';assert.equal((await get()).status,403);role='super_admin'
+ assert.equal((await get({}, {headers:{Origin:headers.Origin}})).status,401)
+ assert.equal((await get({}, {headers:{...headers,Origin:'https://evil.example'}})).status,403)
+ assert.equal((await get({}, {method:'POST'})).status,405)
+ assert.equal((await get({}, {},'?x=1')).status,400)
+ assert.equal((await get({HQ_PUBLISHABLE_KEY:undefined})).status,503)
+ for(const override of [{STRIPE_TEST_ENABLED:undefined},{STRIPE_TEST_EXPIRY_MS:String(now)},{STRIPE_TEST_EXPIRY_MS:String(now+1800000)},{STRIPE_TEST_SECRET_KEY:'rk_live_fixture'}]){
+ const r=await get(override);assert.equal(r.status,200);assert.deepEqual(await r.json(),{available:false})
+ }
+ fail=true;assert.equal((await get()).status,503);fail=false
+ expire=true;assert.deepEqual(await (await get()).json(),{available:false})
+ const before=mock.mock.callCount()
+ const pre=await get({}, {method:'OPTIONS',headers:{Origin:headers.Origin,'Access-Control-Request-Method':'GET','Access-Control-Request-Headers':'authorization'}})
+ assert.equal(pre.status,204);assert.equal(pre.headers.get('access-control-allow-methods'),'GET, OPTIONS')
+ assert.equal(mock.mock.callCount(),before)
+ assert.equal((await worker.fetch(new Request(url.replace('butterflii.','preview.butterflii.'),{headers}),env)).status,404)
+ assert.equal((await worker.fetch(new Request(url.replace('/internal/stripe-test/status','/checkout'),{method:'POST'}),env)).status,503)
+ assert.equal(mock.mock.callCount(),before)
+})
