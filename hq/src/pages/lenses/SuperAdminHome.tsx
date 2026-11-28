@@ -15,6 +15,7 @@ export function SuperAdminHome() {
     <p role="status">Isolated rehearsal mode. Live artwork, catalogue, inventory and payment controls are disabled.</p>
     <p className="text-sm text-brand-dark/70">Review artwork submissions and feedback.</p>
     <RehearsalWorkspace />
+    <section aria-label="Independent examples"><h2>Independent training examples</h2><p>These examples use separate fictional datasets. They do not reflect shared rehearsal orders, stock or revenue. Use HQ view in Connected business rehearsal for reconciled reporting.</p>
     <BusinessDashboard />
     <MarketingWorkspace />
 
@@ -23,5 +24,6 @@ export function SuperAdminHome() {
 
     <OrderPreview />
     <FulfilmentWorkspace />
+    </section>
   </main>
 }
