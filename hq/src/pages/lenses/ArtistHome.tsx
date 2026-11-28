@@ -9,7 +9,7 @@ export function ArtistHome() {
       <button onClick={signOut} className="text-sm underline">Sign out</button>
     </header>
     <p role="status">Isolated rehearsal mode. Live artwork, catalogue, inventory and payment controls are disabled.</p>
-    <p className="text-sm text-brand-dark/70">Give your artwork a name, tell us about it and choose a price. Mum or Dad can review it.</p>
+    <p className="text-sm text-brand-dark/70">Explore creative ideas at your own pace. Parents handle all business decisions.</p>
     <BusinessDashboard />
 
 
