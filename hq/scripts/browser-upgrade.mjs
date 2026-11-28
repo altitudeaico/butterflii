@@ -28,6 +28,12 @@ try{
  await a.evaluate(()=>navigator.serviceWorker.ready)
  await a.reload()
  await a.waitForFunction(()=>!!navigator.serviceWorker.controller)
+ const b=await context.newPage()
+ await b.goto('http://127.0.0.1:4180/')
+ await b.getByText('HQ version one',{exact:true}).waitFor()
+ await b.waitForFunction(()=>!!navigator.serviceWorker.controller)
+ await b.evaluate(()=>{window.fixtureState='preserved';window.hold=navigator.locks.request('butterflii-hq-update',{mode:'shared'},async()=>{window.holding=true;await new Promise(r=>window.releaseLock=r)})})
+ await b.waitForFunction(()=>window.holding===true)
  release='two'
  await a.evaluate(async()=>{await (await navigator.serviceWorker.getRegistration()).update()})
  await a.getByText('A new version of Butterflii HQ is available.',{exact:false}).waitFor()
@@ -36,6 +42,32 @@ try{
  await a.getByRole('button',{name:'Show available update'}).click()
  a.on('dialog',d=>d.accept())
  await a.getByRole('button',{name:'Update now'}).click()
+ await a.getByText('Another HQ tab is busy, or safe update locking is unavailable.',{exact:false}).waitFor()
+ assert.equal(await a.evaluate(async()=> (await navigator.serviceWorker.getRegistration()).waiting?.state),'installed')
+ await a.getByText('HQ version one',{exact:true}).waitFor()
+ await b.evaluate(async()=>{window.releaseLock();await window.hold})
+ // Observe the real activation request synchronously, before forwarding it.
+ await a.evaluate(()=>{
+  const original=ServiceWorker.prototype.postMessage
+  ServiceWorker.prototype.postMessage=function(message,...rest){
+   if(message?.type==='SKIP_WAITING'){
+    window.activationProbe=navigator.locks.request('butterflii-hq-update',{mode:'shared',ifAvailable:true},lock=>{
+     localStorage.setItem('activation-lock-probe',lock?'acquired':'blocked')
+     original.call(this,message,...rest)
+    })
+    return
+   }
+   return original.call(this,message,...rest)
+  }
+ })
+ await a.getByRole('button',{name:'Update now'}).click()
  await a.getByText('HQ version two',{exact:true}).waitFor({timeout:30000})
+ assert.equal(await b.evaluate(()=>localStorage.getItem('activation-lock-probe')),'blocked')
+ await b.getByText('HQ version one',{exact:true}).waitFor()
+ assert.equal(await b.evaluate(()=>window.fixtureState),'preserved')
+ await b.waitForFunction(async()=>{const locks=await navigator.locks.query();return !locks.held.some(l=>l.name==='butterflii-hq-update')})
+ assert.equal(await b.evaluate(()=>navigator.locks.request('butterflii-hq-update',{mode:'shared',ifAvailable:true},lock=>!!lock)),true)
+ await b.reload()
+ await b.getByText('HQ version two',{exact:true}).waitFor()
  console.log('PASS: actual built service worker upgrade, defer, explicit reload and new version')
 }finally{await browser?.close();if(server)await new Promise(r=>server.close(r));rmSync(temp,{recursive:true,force:true})}
