@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {createServer} from 'vite'
 import {chromium} from 'playwright'
 import {createOrderPreviewHandler} from '../../server/order-preview-handler.ts'
-const handler=createOrderPreviewHandler(async token=>['super_admin','ops_admin','artist'].includes(token)?{id:'fixture',role:token}:null)
+const handler=createOrderPreviewHandler(async token=>['super_admin','ops_admin','ops_admin_refreshed','artist'].includes(token)?{id:'fixture',role:token==='ops_admin_refreshed'?'ops_admin':token}:null)
 const server=await createServer({configFile:false,root:process.cwd(),esbuild:{jsx:'automatic'},server:{host:'127.0.0.1',port:4182,strictPort:true},plugins:[{name:'mock-auth',enforce:'pre',resolveId(id){if(id==='../lib/supabase')return resolve('scripts/order-auth-mock.ts')}},{name:'fixture-api',configureServer(s){s.middlewares.use(async(req,res,next)=>{if(!req.url?.startsWith('/fixture-orders'))return next();const r=await handler(new Request('http://127.0.0.1:4182'+req.url,{headers:req.headers}));res.statusCode=r.status;r.headers.forEach((v,k)=>res.setHeader(k,v));res.end(await r.text())})}}]})
 await server.listen()
 let browser
@@ -46,7 +46,9 @@ try{
   await page.route('**/fixture-orders?*',intercept,{times:1})
   await page.getByLabel('Order status').selectOption('all')
   await pending
+  const refreshed=transition==='Refresh'?page.waitForRequest(r=>r.url().includes('/fixture-orders')&&r.headers().authorization==='Bearer ops_admin_refreshed'):null
   await page.getByRole('button',{name:transition,exact:true}).click()
+  if(refreshed)await refreshed
   if(transition!=='Refresh')await page.getByRole('region',{name:'Simulated orders'}).waitFor({state:'hidden'})
   release()
   await page.unrouteAll({behavior:'wait'})
@@ -58,8 +60,6 @@ try{
   await page.getByLabel('Order status').selectOption('pending')
   await page.getByText('DEMO-003',{exact:true}).waitFor()
  }
- // Register the actual generated Workbox worker in a separate build-backed test later;
- // this fixture verifies a real network-only service worker and Cache Storage.
  const denied=await context.request.get('http://127.0.0.1:4182/fixture-orders',{headers:{Authorization:'Bearer artist'}})
  assert.equal(denied.status(),403)
  console.log('PASS: order browser filters, roles, session expiry and no-store response')
