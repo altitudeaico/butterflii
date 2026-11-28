@@ -1,3 +1,4 @@
+import { FulfilmentWorkspace } from '../FulfilmentWorkspace'
 import { PaymentDiagnostics } from '../PaymentDiagnostics'
 import { FamilyInventoryTest } from '../FamilyInventoryTest'
 import { CatalogueWorkspace } from '../CatalogueWorkspace'
@@ -16,5 +17,6 @@ export function OpsAdminHome() {
     <CatalogueWorkspace />
     <PaymentDiagnostics />
     <FamilyInventoryTest />
+    <FulfilmentWorkspace />
   </main>
 }
