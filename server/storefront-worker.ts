@@ -1,3 +1,4 @@
+import {readProtectedTestConfig} from './protected-test-config.ts'
 import {createAuthenticatedTestRunner} from './protected-test-auth.ts'
 import {withProtectedTestCors} from './protected-test-cors.ts'
 import {createTestCheckout} from './stripe-checkout.ts'
@@ -23,8 +24,9 @@ export default {
   }
   if(path === '/api/internal/stripe-test') {
    return withProtectedTestCors(async(req)=>{
-    if(env.STRIPE_TEST_ENABLED!=='true'||!env.HQ_URL||!env.HQ_PUBLISHABLE_KEY||!env.STRIPE_TEST_RUN_ID||!env.STRIPE_TEST_START_MS||!env.STRIPE_TEST_EXPIRY_MS)return json({error:'Test unavailable'},503)
-    const runner=createAuthenticatedTestRunner({enabled:true,secret:env.STRIPE_TEST_SECRET_KEY,runId:env.STRIPE_TEST_RUN_ID,startsAt:Number(env.STRIPE_TEST_START_MS),expiresAt:Number(env.STRIPE_TEST_EXPIRY_MS)},{hqUrl:env.HQ_URL,hqPublishableKey:env.HQ_PUBLISHABLE_KEY},{now:Date.now,createSession:createTestCheckout})
+    const settings=readProtectedTestConfig(env,Date.now())
+    if(!settings)return json({error:'Test unavailable'},503)
+    const runner=createAuthenticatedTestRunner(settings.config,settings.hq,{now:Date.now,createSession:createTestCheckout})
     return runner(req)
    })(request)
   }
