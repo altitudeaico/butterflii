@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {reset,stock,command,externalIntegration} from './rehearsal.ts'
+import {reset,stock,command,externalIntegration,report} from './rehearsal.ts'
 test('one original, approved artwork only, shared order identity and sequential events',()=>{
  let s=reset();const apply=(action:string,id:string,n:number)=>s=command(s,'super_admin','DEMO-EVENT-'+n,action,id)
  apply('reserve','sunset',1);assert.equal(s.orders.length,0)
@@ -36,4 +36,8 @@ test('missing artwork refund does not restore inventory; duplicate event rejecte
  assert.equal(s.orders[0].care,'open');assert.equal(command(s,'super_admin','DEMO-EVENT-5','refund-no-stock','DEMO-ORDER-1'),s)
  run('retry-delivery');assert.equal(s.orders[0].stage,'exception');run('refund-no-stock');assert.equal(stock(s,'lemons'),0)
  run('resolve-care');assert.equal(s.orders[0].care,'resolved');assert.throws(externalIntegration)
+})
+
+test('ledger preserves sale and refund, attribution and date windows',()=>{
+ let s=reset();s=command(s,'ops_admin','DEMO-EVENT-1','checkout','lemons','uk-mainland','newsletter');s=command(s,'ops_admin','DEMO-EVENT-2','pay','DEMO-ORDER-1');const paid=s;assert.equal(report(s).gross,2000);assert.equal(report(s).margin,1200);assert.ok(Object.isFrozen(s.ledger[0]));assert.ok(Object.isFrozen(s.ledger));s=command(s,'ops_admin','DEMO-EVENT-3','refund-cancel','DEMO-ORDER-1',undefined,'unattributed','2027-01-05');assert.equal(paid.ledger.length,1);assert.equal(report(s).net,0);assert.equal(report(s).margin,-800);assert.equal(report(s,'2027-01-04','2027-01-04').net,2000);assert.equal(report(s,'2027-01-05','2027-01-05').channels.find(c=>c.campaign==='newsletter')?.net,-2000);assert.equal(report(s).available,1);assert.ok(report(s).reconciled);assert.equal(command(s,'ops_admin','DEMO-EVENT-4','refund-cancel','DEMO-ORDER-1'),s);assert.equal(report(reset()).gross,0)
 })
