@@ -1,0 +1,12 @@
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path')
+const root=path.resolve(__dirname,'..')
+test('public staging excludes personal portraits and homepage biography',()=>{
+ require('node:child_process').execFileSync(process.execPath,[path.join(root,'scripts/build-public.cjs')])
+ const out=path.join(root,'dist-public')
+ for(const name of ['elsie-1.jpg','elsie-2.jpg'])assert.equal(fs.existsSync(path.join(out,'images',name)),false)
+ const walk=dir=>fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(path.join(dir,e.name)):[path.join(dir,e.name)])
+ for(const file of walk(out).filter(p=>p.endsWith('.html')))assert.doesNotMatch(fs.readFileSync(file,'utf8'),/images\/elsie-[12]\.jpg|cheerleading/i)
+})
+test('mobile menu controls expose name and state',()=>{for(const name of ['index.html','gallery.html','artwork.html']){const html=fs.readFileSync(path.join(root,name),'utf8');assert.match(html,/aria-label="Navigation menu" aria-controls="mobile-menu" aria-expanded="false"/);assert.match(html,/setAttribute\("aria-expanded",String\(open\)\)/);assert.match(html,/e.key==='Escape'/)}})
+test('gallery filters expose selection and empty feedback',()=>{const html=fs.readFileSync(path.join(root,'gallery.html'),'utf8');assert.match(html,/aria-pressed="true"/);assert.match(html,/aria-pressed="false"/);assert.match(html,/id="gallery-status" role="status"/);assert.match(html,/No artworks in this category yet/)})
+test('checkout remains gated and public contact remains parent managed',()=>{assert.match(fs.readFileSync(path.join(root,'shop.html'),'utf8'),/Online orders are not open yet/);assert.match(fs.readFileSync(path.join(root,'storefront.js'),'utf8'),/get\('basket-test'\)==='1'/);assert.match(fs.readFileSync(path.join(root,'contact.html'),'utf8'),/parent-managed team/)})
