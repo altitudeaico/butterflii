@@ -12,7 +12,7 @@ test('signed expired session releases through reconciliation',async()=>{const st
 
 test('signed malformed and mismatched evidence never reaches database',async()=>{
  const store={start:async()=>{throw Error('unused')},attach:async()=>{throw Error('must not call')}}
- for(const body of [null,{...event,data:{object:{...event.data.object,metadata:{...event.data.object.metadata,order_id:'wrong'}}}},{...event,data:{object:{...event.data.object,currency:'usd'}}},{...event,data:{object:{...event.data.object,id:'cs_live_example'}}} }]){
+ for(const body of [null,{...event,data:{object:{...event.data.object,metadata:{...event.data.object.metadata,order_id:'wrong'}}}},{...event,data:{object:{...event.data.object,currency:'usd'}}},{...event,data:{object:{...event.data.object,id:'cs_live_example'}}}]){
  assert.equal((await reconcileStripeWebhook(req(JSON.stringify(body)),secret,store,now)).status,400)
  }
 })
