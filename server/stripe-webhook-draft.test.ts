@@ -9,3 +9,10 @@ test('signed paid event and replay',async()=>{let calls=0;const store={start:asy
 test('invalid signature, stale timestamp, live event and wrong amount type rejected',async()=>{const store={start:async()=>{throw Error('unused')},attach:async()=>{throw Error('must not call')}};for(const request of [req(undefined,now/1000,'0'.repeat(64)),req(undefined,now/1000-301),req(JSON.stringify({...event,livemode:true})),req(JSON.stringify({...event,data:{object:{...event.data.object,amount_total:'1000'}}}))])assert.equal((await reconcileStripeWebhook(request,secret,store,now)).status,400)})
 test('database failure requests retry',async()=>{const store={start:async()=>{throw Error('unused')},attach:async()=>{throw Error('offline')}};assert.equal((await reconcileStripeWebhook(req(),secret,store,now)).status,503)})
 test('signed expired session releases through reconciliation',async()=>{const store={start:async()=>{throw Error('unused')},attach:async(_id:string,_event:string,evidence:object)=>{assert.equal((evidence as {state:string}).state,'expired-unpaid');return 'expire'}};const expired={...event,type:'checkout.session.expired',data:{object:{...event.data.object,status:'expired',payment_status:'unpaid'}}};assert.equal((await reconcileStripeWebhook(req(JSON.stringify(expired)),secret,store,now)).status,204)})
+
+test('signed malformed and mismatched evidence never reaches database',async()=>{
+ const store={start:async()=>{throw Error('unused')},attach:async()=>{throw Error('must not call')}}
+ for(const body of [null,{...event,data:{object:{...event.data.object,metadata:{...event.data.object.metadata,order_id:'wrong'}}}},{...event,data:{object:{...event.data.object,currency:'usd'}}},{...event,data:{object:{...event.data.object,id:'cs_live_example'}}} }]){
+ assert.equal((await reconcileStripeWebhook(req(JSON.stringify(body)),secret,store,now)).status,400)
+ }
+})
