@@ -16,5 +16,12 @@
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "none"
   },
-  "previews": {}
+  "previews": {
+    "vars": {
+      "BUTTERFLII_ENVIRONMENT": "staging"
+    }
+  },
+  "compatibility_flags": [
+    "nodejs_compat"
+  ]
 }
