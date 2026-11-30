@@ -8,7 +8,7 @@ export interface CheckoutStore {
 }
 // Server-only adapter boundary. No public route, credentials or live configuration.
 export async function startPersistentTestCheckout(store:CheckoutStore,config:{secret:string;origin:string},id:string,items:{slug:string;quantity:number}[],shipping:number,provider=createTestCheckout){
- if(!/^(sk|rk)_test_[A-Za-z0-9]+$/.test(config.secret)||!/^https:\/\/butterfliiartstudio\.com\/?$/.test(config.origin))throw Error('Test configuration required')
+ if(!/^(sk|rk)_test_[A-Za-z0-9]+$/.test(config.secret)||!['https://butterfliiartstudio.com','https://bus-02-integration-candidate-butterflii.olatoyefirm.workers.dev'].includes(config.origin.replace(/\/$/,'')))throw Error('Test configuration required')
  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)||!Number.isSafeInteger(shipping)||shipping<0)throw Error('Invalid request')
  const allowed=['abstract','bubbles','giraffe','lemons','purple-abstract','red-sky','starfish','sunset','turtle-in-the-sea']
  if(!Array.isArray(items)||items.length<1||items.length>9||items.some(x=>!x||!allowed.includes(x.slug)||x.quantity!==1)||new Set(items.map(x=>x.slug)).size!==items.length)throw Error('Invalid basket')
