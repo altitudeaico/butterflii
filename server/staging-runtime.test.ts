@@ -63,3 +63,11 @@ test('tampered prices, delivery, quantity, provider evidence and webhook signatu
  assert.equal((await f.db.query('SELECT status FROM butterflii.orders')).rows[0].status,'pending')
  assert.equal((await f.db.query('SELECT count(*)::int n FROM butterflii.staging_notification_outbox')).rows[0].n,0)
 })
+
+test('staging health is truthful while production health remains disabled',async()=>{
+ const {default:worker}=await import('./storefront-worker.ts')
+ const ready=await (await worker.fetch(new Request(stagingOrigin+'/api/health'),env)).json()
+ assert.equal(ready.checkout,'test-only')
+ const production=await (await worker.fetch(new Request('https://butterfliiartstudio.com/api/health'),env)).json()
+ assert.equal(production.checkout,'disabled')
+})

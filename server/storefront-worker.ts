@@ -1,4 +1,4 @@
-import {handleStaging,type StagingEnv,type StagingDependencies} from './staging-runtime.ts'
+import {handleStaging,stagingSettings,type StagingEnv,type StagingDependencies} from './staging-runtime.ts'
 import {stagingOrigin} from './staging-checkout.ts'
 import {protectedTestStatus} from './protected-test-status.ts'
 import {readProtectedTestConfig} from './protected-test-config.ts'
@@ -23,7 +23,7 @@ export function createStorefrontWorker(deps:StagingDependencies={}){return {
   const path = new URL(request.url).pathname
   if(path === '/api/health') {
    if(request.method !== 'GET') return json({error:'Method not allowed'},405,{Allow:'GET'})
-   return json({service:'butterflii',mode:'test',checkout:'disabled'},200)
+   return json({service:'butterflii',mode:'test',checkout:new URL(request.url).origin===stagingOrigin&&stagingSettings(env).ready?'test-only':'disabled'},200)
   }
   if(path === '/api/internal/stripe-test/status') {
    if(new URL(request.url).origin!=='https://butterflii.olatoyefirm.workers.dev')return json({error:'Not found'},404)

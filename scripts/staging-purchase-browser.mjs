@@ -7,10 +7,10 @@ import {createRequire} from 'node:module';
 import {fixture,env,parentId} from '../tests/helpers/staging-fixture.mjs';
 import {stagingOrigin} from '../server/staging-checkout.ts';
 const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE||'playwright');
-const root=resolve('dist-public'),hq=env.HQ_URL;
+const root=resolve('dist-public'),hqRoot=resolve('dist-staging'),hq=env.HQ_URL;
 const browser=await chromium.launch({headless:true,...(process.env.PLAYWRIGHT_EXECUTABLE_PATH?{executablePath:process.env.PLAYWRIGHT_EXECUTABLE_PATH}:{})});let current;
 const originalFetch=globalThis.fetch;globalThis.fetch=(...args)=>current.provider(...args);
-const types={'.html':'text/html','.js':'text/javascript','.jpg':'image/jpeg','.png':'image/png','.svg':'image/svg+xml'};
+const types={'.html':'text/html','.js':'text/javascript','.jpg':'image/jpeg','.png':'image/png','.svg':'image/svg+xml','.css':'text/css','.webmanifest':'application/manifest+json'};
 const escape=s=>s.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;');
 try{
  for(const viewport of [{width:1440,height:1000},{width:390,height:844}]){
@@ -20,8 +20,11 @@ try{
    try{
     const r=route.request(),url=new URL(r.url());
     if(url.origin===hq){
-     assert.ok(['/auth/v1/token','/auth/v1/logout'].includes(url.pathname));
-     return route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':stagingOrigin,'Access-Control-Allow-Headers':'apikey,content-type,authorization','Access-Control-Allow-Methods':'POST,OPTIONS'},body:JSON.stringify({access_token:role,user:{id:parentId}})});
+     assert.ok(['/auth/v1/token','/auth/v1/logout','/auth/v1/user','/rest/v1/profiles'].includes(url.pathname),'Expected fixture auth path: '+url.pathname);
+     const user={id:parentId,aud:'authenticated',role:'authenticated',email:'parent@example.invalid',app_metadata:{},user_metadata:{}};
+     const profile={id:parentId,role:role==='artist'?'artist':'super_admin',display_name:'Fixture parent'};
+     const body=url.pathname==='/rest/v1/profiles'?profile:url.pathname==='/auth/v1/user'?user:{access_token:role,token_type:'bearer',expires_in:3600,refresh_token:'fixture-refresh',user};
+     return route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':stagingOrigin,'Access-Control-Allow-Headers':r.headers()['access-control-request-headers']||'apikey,content-type,authorization,x-client-info,accept-profile','Access-Control-Allow-Methods':'GET,POST,OPTIONS'},body:JSON.stringify(body)});
     }
     if(url.origin==='https://checkout.stripe.com'){
      const s=f.sessions.get(url.pathname.split('/').at(-1));assert.ok(s,'Fixture checkout exists');
@@ -36,7 +39,9 @@ try{
      if(url.pathname==='/api/checkout'&&loseNext){loseNext=false;return route.abort('failed');}
      return route.fulfill({status:result.status,headers:Object.fromEntries(result.headers),body:await result.text()});
     }
-    const file=resolve(root,'.'+(url.pathname==='/'?'/index.html':url.pathname));if(!file.startsWith(root+sep))return route.abort();
+    const base=url.pathname.startsWith('/hq/')?hqRoot:root;
+    let file=resolve(base,'.'+(url.pathname==='/'?'/index.html':url.pathname));if(!file.startsWith(base+sep))return route.abort();
+    if(url.pathname.startsWith('/hq/')&&!extname(url.pathname))file=resolve(base,'hq/index.html');
     return route.fulfill({status:200,contentType:types[extname(file)]||'application/octet-stream',body:await readFile(file)});
    }catch(error){errors.push(error.message);return route.fulfill({status:500,body:'Fixture failure'});}
   });
@@ -61,6 +66,9 @@ try{
   assert.equal((await f.db.query('SELECT count(*)::int n FROM butterflii.staging_notification_outbox')).rows[0].n,3);
   await page.locator('#staging-refresh').click();await page.locator('#staging-order-list').getByText(/paid.*3 notification previews/).waitFor();
   const lemon=page.locator('#products article').filter({has:page.getByRole('heading',{name:'Lemons',exact:true})}).locator('button.staging-buy');assert.equal(await lemon.isDisabled(),true);
+  const hqPage=await context.newPage();await hqPage.goto(stagingOrigin+'/hq/login');await hqPage.getByRole('button',{name:"I'm an adult"}).click();await hqPage.getByPlaceholder('Email',{exact:true}).fill('parent@example.invalid');await hqPage.getByPlaceholder('Password',{exact:true}).fill('fixture-only');await hqPage.getByRole('button',{name:'Sign in',exact:true}).click();
+  const savedOrders=hqPage.getByRole('region',{name:'Saved staging orders'});await savedOrders.waitFor();await savedOrders.getByRole('cell',{name:'paid',exact:true}).waitFor();assert.equal(await savedOrders.getByRole('cell',{name:'3',exact:true}).count(),1);
+  await hqPage.getByRole('button',{name:'Sign out',exact:true}).click();await savedOrders.waitFor({state:'hidden'});await hqPage.close();
   await page.locator('#staging-signout').click();await second.locator('#staging-login').waitFor({state:'visible'});assert.equal(await second.locator('#staging-orders').isVisible(),false);assert.equal(await second.locator('#staging-order-list').innerText(),'');
   // A lost browser response retries the same order and same Stripe session.
   await go('/shop.html');await login();await buy(page,'Giraffe').click();loseNext=true;await page.locator('#staging-pay').click();await page.locator('#staging-retry').waitFor({state:'visible'});
@@ -69,6 +77,6 @@ try{
   assert.equal((await f.db.query("SELECT count(*)::int n FROM butterflii.orders WHERE status='expired'")).rows[0].n,1);
   assert.equal((await f.db.query('SELECT sum(reserved)::int n FROM butterflii.inventory')).rows[0].n,0);
   await page.locator('#staging-signout').click();role='artist';await go('/shop.html');await page.locator('#staging-login').waitFor();await page.getByLabel('Email',{exact:true}).fill('artist@example.invalid');await page.getByLabel('Password',{exact:true}).fill('fixture-only');await page.getByRole('button',{name:'Sign in for testing'}).click();await page.getByText('Parent sign-in required.').waitFor();assert.equal(await page.locator('#staging-orders').isVisible(),false);
-  assert.deepEqual(external,[]);assert.deepEqual(errors,[]);await context.close();await f.db.close();console.log('Staging purchase browser passed at '+viewport.width+'px: success, decline, cancel, retry, duplicate, cross-tab and sign-out.');
+  assert.deepEqual(external,[]);assert.deepEqual(errors,[]);await context.close();await f.db.close();console.log('Staging purchase browser passed at '+viewport.width+'px: success, decline, cancel, retry, duplicate, cross-tab, staged HQ visibility and sign-out.');
  }
 }finally{globalThis.fetch=originalFetch;await browser.close();}

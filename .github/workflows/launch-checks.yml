@@ -14,7 +14,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/catalogue.test.cjs tests/public-boundary.test.cjs tests/basket.test.cjs tests/customer-experience.test.cjs tests/confirmation-preview.test.cjs tests/tracking-preview.test.cjs tests/care-preview.test.cjs tests/seo-draft.test.cjs
+      - run: node --test --test-concurrency=1 tests/catalogue.test.cjs tests/public-boundary.test.cjs tests/basket.test.cjs tests/customer-experience.test.cjs tests/confirmation-preview.test.cjs tests/tracking-preview.test.cjs tests/care-preview.test.cjs tests/seo-draft.test.cjs
       - run: node --check gallery-render.js && node --check care-preview.js && node --check tracking-preview.js && node --check confirmation-preview.js && node --check basket.js && node --check storefront.js && node --check contact.js
       - run: node scripts/build-public.cjs
 
@@ -313,6 +313,13 @@ jobs:
       - run: npx wrangler deploy --dry-run --outdir /tmp/staging-worker
         env:
           WRANGLER_SEND_METRICS: 'false'
+      - run: npm ci
+        working-directory: hq
+      - run: npm run build:staging
+        env:
+          BUTTERFLII_ENVIRONMENT: staging
+          HQ_URL: https://ypyxshljancxlvtjlpyo.supabase.co
+          HQ_PUBLISHABLE_KEY: sb_publishable_fixture1234567890
       - run: npm install --prefix "$RUNNER_TEMP/staging-browser" --no-save playwright@1.58.2
       - run: '"$RUNNER_TEMP/staging-browser/node_modules/.bin/playwright" install --with-deps chromium'
       - run: node scripts/staging-purchase-browser.mjs
