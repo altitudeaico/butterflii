@@ -5,7 +5,7 @@ export async function createTestCheckout(config:{secret:string;origin:string},or
  if(!/^(?:sk|rk)_test_[A-Za-z0-9]+$/.test(config.secret)) throw new Error('Test Stripe key required')
  if(!/^[0-9a-f-]{36}$/i.test(orderId)) throw new Error('Invalid order ID')
  const origin=new URL(config.origin)
- if(origin.origin!=='https://butterfliiartstudio.com'||origin.username||origin.password||origin.pathname!=='/'||origin.search||origin.hash) throw new Error('Invalid return URL')
+ if(!['https://butterfliiartstudio.com','https://bus-02-integration-candidate-butterflii.olatoyefirm.workers.dev'].includes(origin.origin)||origin.username||origin.password||origin.pathname!=='/'||origin.search||origin.hash) throw new Error('Invalid return URL')
  const base=origin.href.replace(/\/$/,'')
  const form=new URLSearchParams({mode:'payment',success_url:base+'/index.html',cancel_url:base+'/index.html',client_reference_id:orderId,'metadata[order_id]':orderId,'allowed_payment_method_types[0]':'card','automatic_tax[enabled]':'false','adaptive_pricing[enabled]':'false','metadata[checkout_key]':'butterflii-test-'+orderId,'metadata[environment]':'butterflii-prelaunch'})
  const lines=quote.lines.map(l=>({name:l.name,amount:l.unit_price_pence,quantity:l.quantity}))
