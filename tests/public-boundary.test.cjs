@@ -25,7 +25,7 @@ test('generated public directory excludes private files',()=>{
   return e.isDirectory()?walk(p):[path.relative(out,p).split(path.sep).join('/')];
  });
  const files=walk(out);
- for(const p of files) assert.match(p,/^(?:(?:index|gallery|shop|artwork|contact|tracking|customer-care|commissions|partnerships|press)\.html|(?:catalogue|merchandise|storefront|basket|gallery-render|contact)\.js|art\/[a-z0-9-]+\.html|images\/[a-zA-Z0-9_.-]+\.(?:jpg|jpeg|png|webp|svg))$/);
+ for(const p of files) assert.match(p,/^(?:(?:index|gallery|shop|artwork|contact|tracking|customer-care|commissions|partnerships|press)\.html|(?:catalogue|merchandise|storefront|basket|gallery-render|contact|confirmation-preview|tracking-preview|care-preview|staging-purchase)\.js|art\/[a-z0-9-]+\.html|images\/[a-zA-Z0-9_.-]+\.(?:jpg|jpeg|png|webp|svg))$/);
  for(const p of ['index.html','shop.html','gallery.html','basket.js','storefront.js']) assert.ok(files.includes(p),p);
  for(const p of ['server','database','docs','hq','.git','.env','.dev.vars','wrangler.jsonc']) assert.ok(!fs.existsSync(path.join(out,p)),p);
 });

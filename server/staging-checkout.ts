@@ -1,6 +1,6 @@
 import {createFirstSaleTestService,type SqlExecutor} from './first-sale-store.ts'
 export const stagingOrigin='https://bus-02-integration-candidate-butterflii.olatoyefirm.workers.dev'
-export function stagingCheckout(query:SqlExecutor,env:{BUTTERFLII_ENVIRONMENT?:string;STAGING_CHECKOUT_ENABLED?:string;STRIPE_TEST_SECRET_KEY?:string},authorize:(request:Request)=>Promise<boolean>){
+export function stagingCheckout(query:SqlExecutor,env:{BUTTERFLII_ENVIRONMENT?:string;STAGING_CHECKOUT_ENABLED?:string;STRIPE_TEST_SECRET_KEY?:string},authorize:(request:Request)=>Promise<boolean>,start?:(id:string,items:{slug:string;quantity:number}[],shipping:number)=>Promise<unknown>){
  const reply=(body:object,status:number)=>new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}})
  return async(request:Request)=>{
  const url=new URL(request.url)
@@ -17,7 +17,8 @@ export function stagingCheckout(query:SqlExecutor,env:{BUTTERFLII_ENVIRONMENT?:s
  try{while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>4096){await reader.cancel();return reply({error:'Body too large'},413)}body+=decoder.decode(value,{stream:true})}body+=decoder.decode()}finally{reader.releaseLock()}
  let input;try{input=JSON.parse(body)}catch{return reply({error:'Invalid JSON'},400)}
  if(!input||typeof input!=='object'||Object.keys(input).some(k=>!['orderId','items','delivery'].includes(k))||input.delivery!=='collection')return reply({error:'Only collection is available in this rehearsal'},400)
- return reply(await createFirstSaleTestService(query,{secret:env.STRIPE_TEST_SECRET_KEY!,origin:stagingOrigin})(input.orderId,input.items,0),200)
- }catch{return reply({error:'Test checkout unavailable'},503)}
+ if(typeof input.orderId!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(input.orderId)||!Array.isArray(input.items)||input.items.length<1||input.items.length>9||input.items.some((x:unknown)=>!x||typeof x!=='object'||Object.keys(x).some(k=>!['slug','quantity'].includes(k))||typeof (x as {slug?:unknown}).slug!=='string'||(x as {quantity?:unknown}).quantity!==1))return reply({error:'Invalid basket'},400)
+ return reply(await (start??createFirstSaleTestService(query,{secret:env.STRIPE_TEST_SECRET_KEY!,origin:stagingOrigin}))(input.orderId,input.items,0),200)
+ }catch(error){const message=error instanceof Error?error.message:'';return reply({error:/Stock unavailable|Invalid basket|Invalid request|Duplicate|Unapproved artwork|Basket conflict/.test(message)?'Item unavailable or basket changed. Refresh availability before trying again.':'Test checkout unavailable. Retain this order reference for reconciliation.'},/Stock unavailable|Invalid basket|Invalid request|Duplicate|Unapproved artwork|Basket conflict/.test(message)?409:503)}
  }
 }

@@ -9,7 +9,7 @@ test('SEO staging retains noindex and excludes private sitemap',()=>{
  for(const p of pages){fs.mkdirSync(path.dirname(path.join(root,p)),{recursive:true});fs.copyFileSync(p,path.join(root,p))}
  const sitemap=applySeo(root,arts);
  for(const p of pages){const html=fs.readFileSync(path.join(root,p),'utf8');assert.equal((html.match(/name="robots"/g)||[]).length,1);assert.match(html,/name="robots" content="noindex, follow"/);assert.equal((html.match(/rel="canonical"/g)||[]).length,1);const data=JSON.parse(html.match(/<script type="application\/ld\+json">([^]*?)<\/script>/)[1]);assert.equal(data.url,'https://butterfliiartstudio.com/'+(p==='index.html'?'':p));assert.ok(!('offers' in data));assert.ok(!('creator' in data));if(p.startsWith('art/')){assert.equal(data['@type'],'VisualArtwork');assert.equal(data.name,arts[path.basename(p,'.html')].name)}}
- assert.equal((sitemap.match(/<loc>/g)||[]).length,17);assert.doesNotMatch(sitemap,/tracking\.html|artwork\.html|\/hq|\?/);assert.equal(fs.existsSync(path.join(root,'sitemap.xml')),false);
+ assert.equal((sitemap.match(/<loc>/g)||[]).length,17);for(const loc of sitemap.matchAll(/<loc>([^<]+)<\/loc>/g))assert.doesNotMatch(loc[1],/tracking\.html|artwork\.html|\/hq|\?/);assert.equal(fs.existsSync(path.join(root,'sitemap.xml')),false);
  }finally{fs.rmSync(root,{recursive:true,force:true})}
 });
 test('indexing flag fails closed',()=>{const r=cp.spawnSync(process.execPath,['scripts/build-public.cjs'],{env:{...process.env,BUTTERFLII_ENABLE_INDEXING:'1'},encoding:'utf8'});assert.notEqual(r.status,0);assert.match(r.stderr,/Search indexing requires/)});

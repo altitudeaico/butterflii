@@ -296,3 +296,25 @@ jobs:
         working-directory: hq
       - run: node scripts/integration-browser.mjs
         working-directory: hq
+
+
+  staging-purchase:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - run: npm audit --omit=dev --audit-level=high
+      - run: npx wrangler deploy --dry-run --outdir /tmp/staging-worker
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+      - run: npm install --prefix "$RUNNER_TEMP/staging-browser" --no-save playwright@1.58.2
+      - run: '"$RUNNER_TEMP/staging-browser/node_modules/.bin/playwright" install --with-deps chromium'
+      - run: node scripts/staging-purchase-browser.mjs
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/staging-browser/node_modules/playwright/index.mjs

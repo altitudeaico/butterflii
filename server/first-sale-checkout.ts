@@ -24,6 +24,6 @@ export async function startPersistentTestCheckout(store:CheckoutStore,config:{se
  const url=new URL(session.url)
  if(url.origin!=='https://checkout.stripe.com'||url.username||url.password)throw Error('Invalid provider URL')
  const action=await store.attach(id,'created-'+session.id,{kind:'session',orderId:id,key:r.key,session:session.id,amount:r.total_pence,currency:'gbp',livemode:false,state:'open'})
- if(action!=='attach')throw Error('Checkout attachment not confirmed')
+ if(!['attach','duplicate'].includes(action))throw Error('Checkout attachment not confirmed')
  return {orderId:id,url:session.url}
 }
