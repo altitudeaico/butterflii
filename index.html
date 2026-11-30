@@ -458,11 +458,13 @@ footer{background:var(--dark);padding:64px 48px;text-align:center;}
 // Photo slider — fade + sparkle dissolve transition
 (function(){
   var stage = document.getElementById('slider-stage');
+  if (!stage) return;
   var slides = stage.querySelectorAll('.slide');
   var sparkleLayer = document.getElementById('sparkle-layer');
   var dots = document.querySelectorAll('#slider-dots .dot');
   var idx = 0;
   var total = slides.length;
+  if (!total || !sparkleLayer) return;
   var timer;
 
   function spawnSparkles(){
