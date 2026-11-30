@@ -42,7 +42,7 @@ try{
   });
   const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
   const go=path=>page.goto(stagingOrigin+path);
-  async function login(p=page){await p.locator('#staging-login').waitFor({state:'visible'});await p.getByLabel('Email',{exact:true}).fill('parent@example.invalid');await p.getByLabel('Password',{exact:true}).fill('fixture-only');await p.getByRole('button',{name:'Sign in for testing'}).click();await p.locator('#staging-basket').waitFor({state:'visible'});}
+  async function login(p=page){await p.locator('#staging-login').waitFor({state:'visible'});await p.getByLabel('Email',{exact:true}).fill('parent@example.invalid');await p.getByLabel('Password',{exact:true}).fill('fixture-only');await p.getByRole('button',{name:'Sign in for testing'}).click();try{await p.locator('#staging-basket').waitFor({state:'visible'});}catch(error){throw Error(error.message+'; sign-in status: '+await p.locator('#staging-status').innerText()+'; fixture errors: '+errors.join('; '));}}
   const buy=(p,name)=>p.locator('#products article').filter({has:p.getByRole('heading',{name,exact:true})}).getByRole('button',{name:'Buy now (test)'});
   await page.goto('https://butterfliiartstudio.com/shop.html');assert.equal(await page.locator('#staging-purchase').count(),0);assert.equal(await page.getByRole('button',{name:'Buy now (test)'}).count(),0);
   await go('/shop.html');await login();assert.equal(await page.locator('#staging-login input[type=password]').inputValue(),'');
@@ -59,7 +59,7 @@ try{
   assert.equal((await f.db.query('SELECT status FROM butterflii.orders')).rows[0].status,'pending');
   await page.getByRole('link',{name:'Complete mock test payment'}).click();await login();await page.locator('#staging-result').filter({hasText:'Test payment confirmed'}).waitFor();
   assert.equal((await f.db.query('SELECT count(*)::int n FROM butterflii.staging_notification_outbox')).rows[0].n,3);
-  await page.locator('#staging-refresh').click();await page.getByText(/paid.*3 notification previews/).waitFor();
+  await page.locator('#staging-refresh').click();await page.locator('#staging-order-list').getByText(/paid.*3 notification previews/).waitFor();
   const lemon=page.locator('#products article').filter({has:page.getByRole('heading',{name:'Lemons',exact:true})}).locator('button.staging-buy');assert.equal(await lemon.isDisabled(),true);
   await page.locator('#staging-signout').click();await second.locator('#staging-login').waitFor({state:'visible'});assert.equal(await second.locator('#staging-orders').isVisible(),false);assert.equal(await second.locator('#staging-order-list').innerText(),'');
   // A lost browser response retries the same order and same Stripe session.

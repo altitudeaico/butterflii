@@ -211,6 +211,9 @@ printf '%s\n' "SELECT butterflii.begin_checkout_attempt('$oid');" >&7
 read -r -t 15 result <&8
 [[ "$result" == "butterflii-test-$oid" ]]
 assert_sql "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE application_name='checkout_crash'"
+# psql can be waiting on stdin after the server terminates its idle connection.
+# Quit the client explicitly so its inherited coprocess pipe cannot keep wait blocked.
+printf '%s\n' '\q' >&7
 exec 7>&- 8<&-
 wait "$gate_pid" || true
 assert_sql "SELECT state='uncertain' FROM butterflii.checkout_intents WHERE order_id='$oid'"

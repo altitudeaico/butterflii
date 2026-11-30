@@ -54,7 +54,7 @@ export async function handleStaging(request:Request,env:StagingEnv,deps:StagingD
    return reconcileStripeWebhook(request,env.STRIPE_TEST_WEBHOOK_SECRET,store)
   }
   const origin=request.headers.get('Origin')
-  if(origin!==stagingOrigin&&!(request.method==='GET'&&!origin&&request.headers.get('Sec-Fetch-Site')==='same-origin'))return stagingJson({error:'Forbidden'},403)
+  if(origin!==stagingOrigin&&!(request.method==='GET'&&!origin))return stagingJson({error:'Forbidden'},403)
   const token=request.headers.get('Authorization')?.match(/^Bearer ([^\s]+)$/i)?.[1]
   if(!token||token.length>16384)return stagingJson({error:'Sign in required'},401)
   const authenticate=deps.authenticate??createInventoryAuthenticator({hqUrl:env.HQ_URL!,hqPublishableKey:env.HQ_PUBLISHABLE_KEY!})

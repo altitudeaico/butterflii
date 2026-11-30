@@ -10,7 +10,7 @@ let browser
 try{
  browser=await chromium.launch({headless:true})
  const context=await browser.newContext({serviceWorkers:'block'})
- await context.route('**/*',r=>r.request().url().startsWith('http://127.0.0.1:4182/')?r.continue():r.abort())
+ await context.route('**/*',async r=>{try{await (r.request().url().startsWith('http://127.0.0.1:4182/')?r.continue():r.abort())}catch(error){if(!/Route is already handled|Target.*closed|Request.*cancel/i.test(error.message))throw error}})
  const page=await context.newPage()
  const response=page.waitForResponse(r=>r.url().includes('/fixture-orders'))
  await page.goto('http://127.0.0.1:4182/scripts/order-browser.html')

@@ -14,9 +14,10 @@ try{
  await server.listen();browser=await chromium.launch({headless:true})
  const open=async(parent)=>{const c=await browser.newContext({serviceWorkers:'block'});await c.route('**/*',r=>r.request().url().startsWith('http://127.0.0.1:4185/')?r.continue():r.abort());const p=await c.newPage();await p.goto('http://127.0.0.1:4185/fulfilment-fixture.html?persistent=1&parent='+parent);await p.getByText('Version: 0',{exact:true}).waitFor();return p}
  const mum=await open('mum'),dad=await open('dad')
- await mum.getByLabel('condition_checked').check()
+ await mum.getByLabel('condition_checked').click()
  await mum.getByText('Version: 1',{exact:true}).waitFor()
- await dad.getByLabel('protected').check()
+ assert.ok(await mum.getByLabel('condition_checked').isChecked())
+ await dad.getByLabel('protected').click()
  await dad.getByRole('alert').filter({hasText:'Order changed by another parent'}).waitFor()
  assert.ok(await dad.getByLabel('condition_checked').isChecked())
  await dad.getByRole('button',{name:'Report damage'}).click()
@@ -42,7 +43,7 @@ try{
   await route.fulfill({response}).catch(()=>{})
  },{times:1})
  try{
-  await dad.getByLabel('protected').check()
+  await dad.getByLabel('protected').click()
   await seen
   await dad.getByRole('button',{name:'Sign out fixture'}).click()
   await dad.getByRole('region',{name:'Persistent simulated fulfilment'}).waitFor({state:'hidden'})

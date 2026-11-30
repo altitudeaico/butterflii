@@ -14,7 +14,7 @@ try{for(const viewport of [{width:1440,height:900},{width:390,height:844}]){
  await context.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
  const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
  const go=async p=>{await page.goto(origin+'/'+p);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Horizontal overflow: '+p)};
- const visible=async s=>{await page.locator(s).waitFor({state:'visible'})};
+ const visible=async s=>{await page.locator(s).first().waitFor({state:'visible'})};
  await go('index.html');assert.equal(await page.locator('img[src*="elsie-"]').count(),0);
  if(viewport.width<500){const menu=page.getByRole('button',{name:'Navigation menu'});await menu.click();assert.equal(await menu.getAttribute('aria-expanded'),'true');await page.keyboard.press('Escape');assert.equal(await menu.getAttribute('aria-expanded'),'false');await menu.click();await page.locator('#mobile-menu a[href="gallery.html"]').click()}else await page.locator('.nav-links a[href="gallery.html"]').click();
  await visible('.art-card');await page.getByRole('button',{name:'Watercolour'}).click();assert.equal(await page.locator('.art-card:visible').count(),0);assert.match(await page.locator('#gallery-status').innerText(),/No artworks/);await page.getByRole('button',{name:'All Works'}).click();assert.equal(await page.locator('.art-card:visible').count(),9);
