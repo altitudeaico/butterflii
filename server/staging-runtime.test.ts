@@ -71,3 +71,17 @@ test('staging health is truthful while production health remains disabled',async
  const production=await (await worker.fetch(new Request('https://butterfliiartstudio.com/api/health'),env)).json()
  assert.equal(production.checkout,'disabled')
 })
+
+test('prepared Hyperdrive identity inherits bounded functions without table access or runtime membership',async t=>{
+ const f=await fixture();t.after(()=>f.db.close())
+ const access=await f.db.transaction(async tx=>{
+  await tx.exec('SET LOCAL ROLE butterflii_staging_login')
+  return (await tx.query("SELECT butterflii.staging_catalogue() AS products,pg_has_role(current_user,'butterflii_checkout_runtime','MEMBER') AS runtime_member")).rows[0]
+ })
+ assert.equal(access.products.length,9)
+ assert.equal(access.runtime_member,false)
+ await assert.rejects(f.db.transaction(async tx=>{await tx.exec('SET LOCAL ROLE butterflii_staging_login');await tx.exec('SELECT * FROM butterflii.orders')}),/permission denied/)
+ await assert.rejects(f.db.transaction(async tx=>{await tx.exec('SET LOCAL ROLE butterflii_staging_login');await tx.exec('UPDATE butterflii.inventory SET stock=99')}),/permission denied/)
+ const role=(await f.db.query("SELECT rolcanlogin,rolsuper,rolcreatedb,rolcreaterole,rolreplication,rolbypassrls FROM pg_roles WHERE rolname='butterflii_staging_login'")).rows[0]
+ assert.ok(Object.values(role).every(value=>value===false))
+})

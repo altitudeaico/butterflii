@@ -7,7 +7,7 @@ export const parentId='11111111-1111-4111-8111-111111111111';
 export const env={BUTTERFLII_ENVIRONMENT:'staging',STAGING_CHECKOUT_ENABLED:'true',STAGING_PARENT_IDS:parentId,STAGING_DATABASE:{connectionString:'fixture-only'},STRIPE_TEST_SECRET_KEY:'rk_test_fixture',STRIPE_TEST_WEBHOOK_SECRET:'whsec_fixture',HQ_URL:'https://ypyxshljancxlvtjlpyo.supabase.co',HQ_PUBLISHABLE_KEY:'sb_publishable_fixture1234567890',ASSETS:{fetch:async()=>new Response('fixture asset')}};
 export async function fixture(){
  const db=new PGlite();await db.exec('CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN;');
- for(const file of ['dedicated-first-sale-bootstrap','dedicated-checkout-runtime','storefront-role-draft','staging-purchase-runtime'])await db.exec(await readFile(new URL('../../database/'+file+'.sql',import.meta.url),'utf8'));
+ for(const file of ['dedicated-first-sale-bootstrap','dedicated-checkout-runtime','storefront-role-draft','staging-purchase-runtime','staging-connection-role'])await db.exec(await readFile(new URL('../../database/'+file+'.sql',import.meta.url),'utf8'));
  const query=async(sql,params)=>db.transaction(async tx=>{await tx.exec('SET LOCAL ROLE butterflii_storefront');const result=await tx.query(sql,params);return result.rows[0].result;});
  const sessions=new Map();let createCalls=0,failAfterCreate=false,unavailable=false;
  const provider=async(input,init={})=>{

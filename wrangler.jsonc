@@ -18,7 +18,9 @@
   },
   "previews": {
     "vars": {
-      "BUTTERFLII_ENVIRONMENT": "staging"
+      "BUTTERFLII_ENVIRONMENT": "staging",
+      "HQ_URL": "https://ypyxshljancxlvtjlpyo.supabase.co",
+      "STAGING_CHECKOUT_ENABLED": "false"
     }
   },
   "compatibility_flags": [

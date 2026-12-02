@@ -1,6 +1,7 @@
 -- Staging only. Apply to an isolated database cloned from the dedicated first-sale fixture.
 -- Never point this rehearsal at production stock. Credentials are provisioned outside SQL source.
 BEGIN;
+GRANT butterflii_checkout_runtime TO postgres WITH SET TRUE;
 CREATE TABLE butterflii.staging_notification_outbox (
  order_id uuid NOT NULL REFERENCES butterflii.orders(id),
  channel text NOT NULL CHECK(channel IN ('customer-confirmation','admin-alert','fulfilment-task')),
@@ -60,4 +61,5 @@ DO $$ DECLARE fn text; BEGIN FOREACH fn IN ARRAY ARRAY['staging_start(uuid,jsonb
  EXECUTE 'GRANT EXECUTE ON FUNCTION butterflii.'||fn||' TO butterflii_storefront';
 END LOOP; END $$;
 REVOKE CREATE ON SCHEMA butterflii FROM butterflii_checkout_runtime;
+GRANT butterflii_checkout_runtime TO postgres WITH SET FALSE;
 COMMIT;
