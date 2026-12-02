@@ -29,3 +29,7 @@ Copy is a creative proposal, not a verified artist statement. Confirm the artist
 ## Purple studio entrance revision
 
 Open `new-salon.html` for the selected direction developed as an illustrated studio space: purple plaster walls, window light, viewing wall, timber worktable and olive bench. The existing butterfly SVG is copied unchanged from the public homepage and paired with the editorial wordmark. Select either artwork to inspect its actual photograph; enquiry controls open a non-submitting preview. Room and framing are expressly illustrative. No real installation, dimensions or artist quotes are fabricated. Purple uses the existing #c45ef5 signature with deeper plum surfaces.
+
+## Approved photographic direction
+
+`purple-studio.html` uses `assets/purple-studio-backdrop.png`, an AI-generated imagined purple salon backdrop created from the approved atmosphere study. It contains no baked-in logo, text or painting. The unchanged butterfly SVG, navigation, actual artwork photographs and text remain separate HTML elements. The backdrop is conceptual, not a documentary image of the artist’s physical workspace. Earlier concepts remain available for comparison.
