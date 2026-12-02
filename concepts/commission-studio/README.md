@@ -1,0 +1,27 @@
+# Butterflii commission studio concepts
+
+Branch: `brand/commission-studio-concepts`. Design exploration only. No production routes, checkout, records, artwork assets or deployment configuration are changed.
+
+Open `index.html` and use the three direction controls at the top. It is a standalone HTML prototype using the studio’s existing public artwork photographs; an internet connection is required for those images. The enquiry control opens an explanatory preview without collecting data or sending messages.
+
+| Direction | Character | Palette |
+| --- | --- | --- |
+| The Drawing Room | Intimate, editorial, established | Oxblood, warm ivory, muted brown |
+| The New Salon | Youthful, cultured, independent | Dark olive, pale stone, lilac |
+| The Private Collection | Restrained, formal, gallery-led | Ink, parchment, muted brass |
+
+## Shared commercial model
+
+- Original commissions only. No merchandise, reproductions, shopping basket or direct purchase of past work.
+- Past pieces form a portfolio and may inspire a conversation; each new painting remains unique.
+- Enquiry, personal conversation, agreed proposal, then private reservation payment.
+- Working reservation rate: 50%, credited to the final commission price. This remains configurable in the future implementation. The concept collects no payment.
+- Owner’s proposed non-refundable policy is recorded as a requirement for terms review, not published as an unconditional consumer promise.
+- Remaining payment milestones and production times are agreed in the proposal; no invented turnaround, exclusivity, collector credentials or investment promises.
+- Enquiries and arrangements are parent-managed. No child’s contact details, precise location or school information are exposed.
+
+## Design review
+
+Choose the atmosphere and typography first. Existing artwork photos are shown intact, including their easels; a future photography pass should capture consistent, accurate colour, clear edges and surface detail. Do not digitally fabricate scale, framing or installed artwork as factual product photography.
+
+Copy is a creative proposal, not a verified artist statement. Confirm the artist’s own wording before release. No concept has been merged or deployed.
