@@ -28,7 +28,7 @@ try{
     }
     if(url.origin==='https://checkout.stripe.com'){
      const s=f.sessions.get(url.pathname.split('/').at(-1));assert.ok(s,'Fixture checkout exists');
-     if(url.pathname.startsWith('/fixture-pay/')){s.status='complete';s.payment_status='paid';return route.fulfill({status:302,headers:{Location:s.success_url},body:''});}
+     if(url.pathname.startsWith('/fixture-pay/')){s.status='complete';s.payment_status='paid';return route.fulfill({contentType:'text/html',body:'<p>Mock payment complete.</p><script>location.replace('+JSON.stringify(s.success_url)+')</script>'});}
      return route.fulfill({contentType:'text/html',body:'<h1>Mock Stripe test checkout</h1><p>No real payment provider is contacted.</p><button onclick="document.getElementById(\'decline\').hidden=false">Use declined test card</button><p id="decline" hidden>Test card declined. Choose another test card.</p><a href="/fixture-pay/'+s.id+'">Complete mock test payment</a> <a href="'+escape(s.cancel_url)+'">Back to shop</a>'});
     }
     if(![stagingOrigin,'https://butterfliiartstudio.com'].includes(url.origin)){external.push(url.origin);return route.abort();}
@@ -47,36 +47,39 @@ try{
   });
   const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
   const go=path=>page.goto(stagingOrigin+path);
-  async function login(p=page){await p.locator('#staging-login').waitFor({state:'visible'});await p.getByLabel('Email',{exact:true}).fill('parent@example.invalid');await p.getByLabel('Password',{exact:true}).fill('fixture-only');await p.getByRole('button',{name:'Sign in for testing'}).click();try{await p.locator('#staging-basket').waitFor({state:'visible'});}catch(error){throw Error(error.message+'; sign-in status: '+await p.locator('#staging-status').innerText()+'; fixture errors: '+errors.join('; '));}}
+  async function login(p=page){await p.locator('#staging-login').waitFor({state:'visible'});await p.getByLabel('Email',{exact:true}).fill('parent@example.invalid');await p.getByLabel('Password',{exact:true}).fill('fixture-only');await p.getByRole('button',{name:'Sign in to view all test orders'}).click();try{await p.locator('#staging-basket').waitFor({state:'visible'});}catch(error){throw Error(error.message+'; sign-in status: '+await p.locator('#staging-status').innerText()+'; fixture errors: '+errors.join('; '));}}
   const buy=(p,name)=>p.locator('#products article').filter({has:p.getByRole('heading',{name,exact:true})}).getByRole('button',{name:'Buy now (test)'});
   await page.goto('https://butterfliiartstudio.com/shop.html');assert.equal(await page.locator('#staging-purchase').count(),0);assert.equal(await page.getByRole('button',{name:'Buy now (test)'}).count(),0);
-  await go('/shop.html');await login();assert.equal(await page.locator('#staging-login input[type=password]').inputValue(),'');
+  // Signed-out guest: buy without any HQ sign-in.
+  await go('/shop.html');await page.getByText('No sign-in needed.',{exact:false}).waitFor();assert.equal(await page.locator('#staging-orders').isVisible(),false);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Mobile page fits');
   await buy(page,'Lemons').click();await buy(page,'Lemons').click();assert.equal(await page.getByRole('button',{name:'Remove Lemons'}).count(),1);
   await page.locator('#staging-delivery').selectOption('quote');assert.equal(await page.locator('#staging-pay').isDisabled(),true);await page.locator('#staging-delivery').selectOption('collection');
   await page.getByRole('button',{name:'Remove Lemons'}).click();assert.equal(await page.locator('#staging-pay').isDisabled(),true);await buy(page,'Lemons').click();
-  // Real Web Lock coordinates two independently authenticated tabs during an in-flight checkout.
-  const second=await context.newPage();await second.goto(stagingOrigin+'/shop.html');await login(second);await buy(second,'Lemons').click();
-  holdCheckout=new Promise(r=>releaseCheckout=r);const started=page.waitForRequest(r=>new URL(r.url()).pathname==='/api/checkout');await page.locator('#staging-pay').click();await started;
+  // Real Web Lock coordinates two guest tabs during an in-flight checkout.
+  const second=await context.newPage();await second.goto(stagingOrigin+'/shop.html');await buy(second,'Lemons').click();
+  holdCheckout=new Promise(r=>releaseCheckout=r);const started=page.waitForRequest(r=>new URL(r.url()).pathname==='/api/checkout');await page.locator('#staging-pay').click();const sent=await started;assert.equal(sent.headers()['authorization'],undefined,'Guest checkout sends no credential');
   await second.locator('#staging-pay').click();await second.getByText('Checkout is already running in another tab.').waitFor();assert.equal(checkoutRequests,1);releaseCheckout();holdCheckout=null;
   await page.getByRole('heading',{name:'Mock Stripe test checkout'}).waitFor();
   await page.getByRole('button',{name:'Use declined test card'}).click();await page.getByText('Test card declined. Choose another test card.').waitFor();
   assert.equal((await f.db.query('SELECT status FROM butterflii.orders')).rows[0].status,'pending');
-  await page.getByRole('link',{name:'Complete mock test payment'}).click();await login();await page.locator('#staging-result').filter({hasText:'Test payment confirmed'}).waitFor();
+  await page.getByRole('link',{name:'Complete mock test payment'}).click();await page.locator('#staging-result').filter({hasText:'Test payment confirmed'}).waitFor();
   assert.equal((await f.db.query('SELECT count(*)::int n FROM butterflii.staging_notification_outbox')).rows[0].n,3);
-  await page.locator('#staging-refresh').click();await page.locator('#staging-order-list').getByText(/paid.*3 notification previews/).waitFor();
   const lemon=page.locator('#products article').filter({has:page.getByRole('heading',{name:'Lemons',exact:true})}).locator('button.staging-buy');assert.equal(await lemon.isDisabled(),true);
+  // Parent order view remains behind HQ sign-in.
+  await login();await page.locator('#staging-orders').waitFor({state:'visible'});await page.locator('#staging-order-list').getByText(/paid.*3 notification previews/).waitFor();
   const hqPage=await context.newPage();await hqPage.goto(stagingOrigin+'/hq/login');await hqPage.getByRole('button',{name:"I'm an adult"}).click();await hqPage.getByPlaceholder('Email',{exact:true}).fill('parent@example.invalid');await hqPage.getByPlaceholder('Password',{exact:true}).fill('fixture-only');await hqPage.getByRole('button',{name:'Sign in',exact:true}).click();
   const savedOrders=hqPage.getByRole('region',{name:'Saved staging orders'});await savedOrders.waitFor();await savedOrders.getByRole('cell',{name:'paid',exact:true}).waitFor();assert.equal(await savedOrders.getByRole('cell',{name:'3',exact:true}).count(),1);
   await hqPage.getByRole('button',{name:'Sign out',exact:true}).click();await savedOrders.waitFor({state:'hidden'});await hqPage.close();
-  await page.locator('#staging-signout').click();await second.locator('#staging-login').waitFor({state:'visible'});assert.equal(await second.locator('#staging-orders').isVisible(),false);assert.equal(await second.locator('#staging-order-list').innerText(),'');
+  await page.locator('#staging-signout').click();assert.equal(await page.locator('#staging-orders').isVisible(),false);assert.equal(await page.locator('#staging-order-list').innerText(),'');assert.equal(await page.locator('#staging-basket').isVisible(),true);
   // A lost browser response retries the same order and same Stripe session.
-  await go('/shop.html');await login();await buy(page,'Giraffe').click();loseNext=true;await page.locator('#staging-pay').click();await page.locator('#staging-retry').waitFor({state:'visible'});
+  await go('/shop.html');await buy(page,'Giraffe').click();loseNext=true;await page.locator('#staging-pay').click();await page.locator('#staging-retry').waitFor({state:'visible'});
   const sessionsBefore=f.sessions.size;await page.locator('#staging-retry').click();await page.getByRole('heading',{name:'Mock Stripe test checkout'}).waitFor();assert.equal(f.sessions.size,sessionsBefore);
-  await page.getByRole('link',{name:'Back to shop'}).click();await login();await page.locator('#staging-result').filter({hasText:'Stock has been released'}).waitFor();
+  await page.getByRole('link',{name:'Back to shop'}).click();await page.locator('#staging-result').filter({hasText:'Stock has been released'}).waitFor();
   assert.equal((await f.db.query("SELECT count(*)::int n FROM butterflii.orders WHERE status='expired'")).rows[0].n,1);
   assert.equal((await f.db.query('SELECT sum(reserved)::int n FROM butterflii.inventory')).rows[0].n,0);
-  await page.locator('#staging-signout').click();role='artist';await go('/shop.html');await page.locator('#staging-login').waitFor();await page.getByLabel('Email',{exact:true}).fill('artist@example.invalid');await page.getByLabel('Password',{exact:true}).fill('fixture-only');await page.getByRole('button',{name:'Sign in for testing'}).click();await page.getByText('Parent sign-in required.').waitFor();assert.equal(await page.locator('#staging-orders').isVisible(),false);
-  assert.deepEqual(external,[]);assert.deepEqual(errors,[]);await context.close();await f.db.close();console.log('Staging purchase browser passed at '+viewport.width+'px: success, decline, cancel, retry, duplicate, cross-tab, staged HQ visibility and sign-out.');
+  // A non-parent HQ account cannot open the order view.
+  role='artist';await go('/shop.html');await page.locator('#staging-login').waitFor();await page.getByLabel('Email',{exact:true}).fill('artist@example.invalid');await page.getByLabel('Password',{exact:true}).fill('fixture-only');await page.getByRole('button',{name:'Sign in to view all test orders'}).click();await page.getByText('Parent sign-in required.').waitFor();assert.equal(await page.locator('#staging-orders').isVisible(),false);
+  assert.deepEqual(external,[]);assert.deepEqual(errors,[]);await context.close();await f.db.close();console.log('Staging purchase browser passed at '+viewport.width+'px: guest success, decline, cancel, retry, duplicate, cross-tab, protected parent view and sign-out.');
  }
 }finally{globalThis.fetch=originalFetch;await browser.close();}

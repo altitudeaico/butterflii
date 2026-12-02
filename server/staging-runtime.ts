@@ -19,12 +19,14 @@ export interface StagingEnv {
 export type StagingDependencies={query?:SqlExecutor;authenticate?:(token:string)=>Promise<{id:string;role:string}|null>}
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 export function stagingSettings(env:StagingEnv){
- const ids=env.STAGING_PARENT_IDS?.split(',').map(x=>x.trim())??[]
- const ready=env.BUTTERFLII_ENVIRONMENT==='staging'&&env.STAGING_CHECKOUT_ENABLED==='true'&&
- /^(sk|rk)_test_[A-Za-z0-9]+$/.test(env.STRIPE_TEST_SECRET_KEY??'')&&!!env.STAGING_DATABASE?.connectionString&&
- env.HQ_URL==='https://ypyxshljancxlvtjlpyo.supabase.co'&&isHqPublishableKey(env.HQ_PUBLISHABLE_KEY)&&
- ids.length>0&&ids.every(id=>uuid.test(id))
- return {ready,ids}
+const ids=env.STAGING_PARENT_IDS?.split(',').map(x=>x.trim()).filter(Boolean)??[]
+// Guest test checkout: staging host + explicit flag + Stripe TEST key + database. No HQ sign-in.
+const ready=env.BUTTERFLII_ENVIRONMENT==='staging'&&env.STAGING_CHECKOUT_ENABLED==='true'&&
+/^(sk|rk)_test_[A-Za-z0-9]+$/.test(env.STRIPE_TEST_SECRET_KEY??'')&&!!env.STAGING_DATABASE?.connectionString
+// Parent order view stays protected by HQ sign-in and an explicit parent allow-list.
+const adminReady=ready&&env.HQ_URL==='https://ypyxshljancxlvtjlpyo.supabase.co'&&isHqPublishableKey(env.HQ_PUBLISHABLE_KEY)&&
+ids.length>0&&ids.every(id=>uuid.test(id))
+return {ready,adminReady,ids}
 }
 export const stagingJson=(body:unknown,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Vary':'Origin','Referrer-Policy':'no-referrer'}})
 export async function runtimeQuery(env:StagingEnv):Promise<SqlExecutor>{
@@ -41,7 +43,7 @@ export async function handleStaging(request:Request,env:StagingEnv,deps:StagingD
  if(url.origin!==stagingOrigin||env.BUTTERFLII_ENVIRONMENT!=='staging')return stagingJson({error:'Not found'},404)
  if(path==='/api/staging/config'){
   if(request.method!=='GET')return stagingJson({error:'Method not allowed'},405)
-  return stagingJson({mode:'test',ready:settings.ready,delivery:['collection'],notifications:'dry-run',...(settings.ready?{hqUrl:env.HQ_URL,hqPublishableKey:env.HQ_PUBLISHABLE_KEY}:{})})
+  return stagingJson({mode:'test',ready:settings.ready,guest:settings.ready,delivery:['collection'],notifications:'dry-run',...(settings.adminReady?{hqUrl:env.HQ_URL,hqPublishableKey:env.HQ_PUBLISHABLE_KEY}:{})})
  }
  if(!settings.ready)return stagingJson({error:'Test checkout setup incomplete'},503)
  try{
@@ -55,13 +57,18 @@ export async function handleStaging(request:Request,env:StagingEnv,deps:StagingD
   }
   const origin=request.headers.get('Origin')
   if(origin!==stagingOrigin&&!(request.method==='GET'&&!origin))return stagingJson({error:'Forbidden'},403)
-  const token=request.headers.get('Authorization')?.match(/^Bearer ([^\s]+)$/i)?.[1]
-  if(!token||token.length>16384)return stagingJson({error:'Sign in required'},401)
-  const authenticate=deps.authenticate??createInventoryAuthenticator({hqUrl:env.HQ_URL!,hqPublishableKey:env.HQ_PUBLISHABLE_KEY!})
-  const actor=await authenticate(token)
-  if(!actor||!settings.ids.includes(actor.id)||!['super_admin','ops_admin'].includes(actor.role))return stagingJson({error:'Parent access required'},403)
-  if(path==='/api/checkout')return stagingCheckout(query,env,async()=>true,(id,items,shipping)=>startPersistentTestCheckout(store,{secret:env.STRIPE_TEST_SECRET_KEY!,origin:stagingOrigin},id,items,shipping))(request)
-  if(path==='/api/staging/catalogue'||path==='/api/staging/orders'){
+  // Guest test purchase: no HQ sign-in. Prices, stock and payment state stay server-side.
+if(path==='/api/checkout')return stagingCheckout(query,env,async()=>true,(id,items,shipping)=>startPersistentTestCheckout(store,{secret:env.STRIPE_TEST_SECRET_KEY!,origin:stagingOrigin},id,items,shipping))(request)
+if(path==='/api/staging/orders'){
+// All-orders view remains parent-only.
+if(!settings.adminReady)return stagingJson({error:'Parent view unavailable'},503)
+const token=request.headers.get('Authorization')?.match(/^Bearer ([^\s]+)$/i)?.[1]
+if(!token||token.length>16384)return stagingJson({error:'Sign in required'},401)
+const authenticate=deps.authenticate??createInventoryAuthenticator({hqUrl:env.HQ_URL!,hqPublishableKey:env.HQ_PUBLISHABLE_KEY!})
+const actor=await authenticate(token)
+if(!actor||!settings.ids.includes(actor.id)||!['super_admin','ops_admin'].includes(actor.role))return stagingJson({error:'Parent access required'},403)
+}
+if(path==='/api/staging/catalogue'||path==='/api/staging/orders'){
    if(request.method!=='GET')return stagingJson({error:'Method not allowed'},405)
    const result=await query(path.endsWith('catalogue')?'SELECT butterflii.staging_catalogue() AS result':'SELECT butterflii.staging_orders() AS result',[])
    if(!Array.isArray(result))throw Error('Invalid database result')

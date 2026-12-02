@@ -2,6 +2,7 @@
   "name": "butterflii",
   "compatibility_date": "2026-11-27",
   "workers_dev": true,
+  "keep_vars": true,
   "main": "server/storefront-worker.ts",
   "build": {
     "command": "node scripts/build-public.cjs"
@@ -20,7 +21,7 @@
     "vars": {
       "BUTTERFLII_ENVIRONMENT": "staging",
       "HQ_URL": "https://ypyxshljancxlvtjlpyo.supabase.co",
-      "STAGING_CHECKOUT_ENABLED": "false"
+      "STAGING_CHECKOUT_ENABLED": "true"
     },
     "hyperdrive": [
       {

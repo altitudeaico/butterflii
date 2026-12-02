@@ -7,23 +7,31 @@ import {fixture,env} from '../tests/helpers/staging-fixture.mjs'
 const make=(path='/api/staging/config',method='GET',headers={})=>new Request(stagingOrigin+path,{method,headers})
 test('staging gates fail closed without database/provider/authentication access',async t=>{
  const upstream=t.mock.method(globalThis,'fetch',async()=>{throw Error('Network must not run')})
- for(const override of [{BUTTERFLII_ENVIRONMENT:'production'},{STAGING_CHECKOUT_ENABLED:'false'},{STRIPE_TEST_SECRET_KEY:'rk_live_fixture'},{STAGING_DATABASE:undefined},{HQ_URL:'https://evil.example'},{HQ_PUBLISHABLE_KEY:'sb_secret_fixture'},{STAGING_PARENT_IDS:''},{STAGING_PARENT_IDS:'bad'}]){
+ for(const override of [{BUTTERFLII_ENVIRONMENT:'production'},{STAGING_CHECKOUT_ENABLED:'false'},{STRIPE_TEST_SECRET_KEY:'rk_live_fixture'},{STRIPE_TEST_SECRET_KEY:'sk_live_fixture'},{STAGING_DATABASE:undefined}]){
   assert.equal(stagingSettings({...env,...override}).ready,false)
   assert.notEqual((await handleStaging(make('/api/checkout','POST'),{...env,...override})).status,200)
  }
+ // Guest checkout does not depend on HQ settings; the parent order view does.
+ for(const override of [{HQ_URL:'https://evil.example'},{HQ_PUBLISHABLE_KEY:'sb_secret_fixture'},{STAGING_PARENT_IDS:''},{STAGING_PARENT_IDS:'bad'}]){
+  const s=stagingSettings({...env,...override});assert.equal(s.ready,true);assert.equal(s.adminReady,false)
+  const config=await (await handleStaging(make(),{...env,...override})).json();assert.equal(config.ready,true);assert.equal(config.hqUrl,undefined);assert.equal(config.hqPublishableKey,undefined)
+  assert.equal((await handleStaging(make('/api/staging/orders','GET',{Origin:stagingOrigin,Authorization:'Bearer parent'}),{...env,...override},{query:async()=>{throw Error('Database must not run')}})).status,503)
+ }
  assert.equal((await handleStaging(new Request('https://butterfliiartstudio.com/api/staging/config'),env)).status,404)
- const config=await (await handleStaging(make(),env)).json();assert.equal(config.ready,true);assert.equal(JSON.stringify(config).includes('rk_test_'),false)
+ assert.equal((await handleStaging(new Request('https://butterfliiartstudio.com/api/checkout',{method:'POST',headers:{Origin:'https://butterfliiartstudio.com'}}),env)).status,404)
+ const config=await (await handleStaging(make(),env)).json();assert.equal(config.ready,true);assert.equal(config.guest,true);assert.equal(JSON.stringify(config).includes('rk_test_'),false)
  assert.equal((await handleStaging(make('/api/staging/orders','GET',{Origin:'https://evil.example'}),env)).status,403)
  assert.equal((await handleStaging(make('/api/staging/orders','GET',{Origin:stagingOrigin}),env)).status,401)
+ assert.equal((await handleStaging(make('/api/checkout','POST',{Origin:'https://evil.example'}),env)).status,403)
  assert.equal(upstream.mock.callCount(),0)
 })
 test('real SQL reservation, retry, payment, replay, stock and notification previews form one journey',async t=>{
  const f=await fixture();t.after(()=>f.db.close());t.mock.method(globalThis,'fetch',f.provider)
  const id=randomUUID(),body={orderId:id,items:[{slug:'lemons',quantity:1}],delivery:'collection'}
- for(const token of ['artist','unlisted','expired'])assert.equal((await f.request('/api/checkout','POST',body,token)).status,403)
- const create=await f.request('/api/checkout','POST',body);assert.equal(create.status,200,await create.clone().text());const checkout=await create.json();assert.equal(checkout.orderId,id)
+ for(const token of ['artist','unlisted','expired',null])assert.equal((await f.request('/api/staging/orders','GET',undefined,token)).status,token===null?401:403)
+ const create=await f.request('/api/checkout','POST',body,null);assert.equal(create.status,200,await create.clone().text());const checkout=await create.json();assert.equal(checkout.orderId,id)
  const session=[...f.sessions.values()][0];assert.match(session.success_url,/shop\.html\?order=.+&checkout=return$/)
- assert.equal((await f.request('/api/checkout','POST',body)).status,200)
+ assert.equal((await f.request('/api/checkout','POST',body,null)).status,200)
  assert.equal(f.sessions.size,1)
  let inventory=(await f.db.query("SELECT stock,reserved FROM butterflii.inventory i JOIN butterflii.products p ON p.id=i.product_id WHERE p.slug='lemons'")).rows[0];assert.deepEqual(inventory,{stock:1,reserved:1})
  assert.equal((await f.request('/api/checkout','POST',{...body,orderId:randomUUID()})).status,409)
@@ -31,12 +39,12 @@ test('real SQL reservation, retry, payment, replay, stock and notification previ
  session.status='complete';session.payment_status='paid'
  assert.equal((await f.webhook(session)).status,204)
  assert.equal((await f.webhook(session)).status,204)
- const reconcile=await f.request('/api/staging/reconcile?id='+id,'POST');assert.equal(reconcile.status,200,await reconcile.clone().text());const confirmation=await reconcile.json();assert.equal(confirmation.order.status,'paid');assert.equal(confirmation.order.notifications.length,3);assert.equal(JSON.stringify(confirmation).includes(session.id),false)
+ const reconcile=await f.request('/api/staging/reconcile?id='+id,'POST',undefined,null);assert.equal(reconcile.status,200,await reconcile.clone().text());const confirmation=await reconcile.json();assert.equal(confirmation.order.status,'paid');assert.equal(confirmation.order.notifications.length,3);assert.equal(JSON.stringify(confirmation).includes(session.id),false)
  inventory=(await f.db.query("SELECT stock,reserved FROM butterflii.inventory i JOIN butterflii.products p ON p.id=i.product_id WHERE p.slug='lemons'")).rows[0];assert.deepEqual(inventory,{stock:0,reserved:0})
  assert.equal((await f.db.query('SELECT count(*)::int n FROM butterflii.orders')).rows[0].n,1)
  assert.equal((await f.db.query('SELECT count(*)::int n FROM butterflii.staging_notification_outbox')).rows[0].n,3)
  const orders=await (await f.request('/api/staging/orders')).json();assert.equal(orders.orders[0].status,'paid');assert.equal(orders.orders[0].notifications,3)
- const catalogue=await (await f.request('/api/staging/catalogue')).json();assert.equal(catalogue.products.find(p=>p.slug==='lemons').available,false)
+ const catalogue=await (await f.request('/api/staging/catalogue','GET',undefined,null)).json();assert.equal(catalogue.products.find(p=>p.slug==='lemons').available,false)
  await assert.rejects(f.db.transaction(async tx=>{await tx.exec('SET LOCAL ROLE butterflii_storefront');await tx.exec('SELECT * FROM butterflii.orders')}),/permission denied/)
  await assert.rejects(f.db.transaction(async tx=>{await tx.exec('SET LOCAL ROLE anon');await tx.exec('SELECT butterflii.staging_orders()')}),/permission denied/)
 })

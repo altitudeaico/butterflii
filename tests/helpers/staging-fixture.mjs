@@ -31,7 +31,7 @@ export async function fixture(){
  };
  const authenticate=async token=>token==='parent'?{id:parentId,role:'super_admin'}:token==='artist'?{id:parentId,role:'artist'}:token==='unlisted'?{id:'22222222-2222-4222-8222-222222222222',role:'super_admin'}:null;
  const worker=createStorefrontWorker({query,authenticate});
- const request=(path,method='GET',body,token='parent',overrides={})=>worker.fetch(new Request(stagingOrigin+path,{method,headers:{Origin:stagingOrigin,Authorization:'Bearer '+token,...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})}),{...env,...overrides});
+ const request=(path,method='GET',body,token='parent',overrides={})=>worker.fetch(new Request(stagingOrigin+path,{method,headers:{Origin:stagingOrigin,...(token===null?{}:{Authorization:'Bearer '+token}),...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})}),{...env,...overrides});
  const webhook=(s,type='checkout.session.completed',eventId='evt_fixture')=>{
   const body=JSON.stringify({id:eventId,livemode:false,type,data:{object:s}}),ts=Math.floor(Date.now()/1000),sig=createHmac('sha256',env.STRIPE_TEST_WEBHOOK_SECRET).update(ts+'.'+body).digest('hex');
   return worker.fetch(new Request(stagingOrigin+'/api/staging/stripe-webhook',{method:'POST',body,headers:{'Stripe-Signature':'t='+ts+',v1='+sig}}),env);
