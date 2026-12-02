@@ -13,7 +13,7 @@ export async function createTestCheckout(config:{secret:string;origin:string},or
  const lines=quote.lines.map(l=>({name:l.name,amount:l.unit_price_pence,quantity:l.quantity}))
  if(quote.delivery_pence>0)lines.push({name:'Delivery',amount:quote.delivery_pence,quantity:1})
  lines.forEach((l,i)=>{const p='line_items['+i+']';form.set(p+'[price_data][currency]','gbp');form.set(p+'[price_data][product_data][name]',l.name);form.set(p+'[price_data][unit_amount]',String(l.amount));form.set(p+'[quantity]',String(l.quantity))})
- const session=await boundedJson('https://api.stripe.com/v1/checkout/sessions',{method:'POST',headers:{Authorization:'Bearer '+config.secret,'Content-Type':'application/x-www-form-urlencoded','Idempotency-Key':'butterflii-test-'+orderId,'Stripe-Version':'2026-09-30.preview'},body:form,redirect:'error'},8000)
+ const session=await boundedJson('https://api.stripe.com/v1/checkout/sessions',{method:'POST',headers:{Authorization:'Bearer '+config.secret,'Content-Type':'application/x-www-form-urlencoded','Idempotency-Key':'butterflii-test-'+orderId,'Stripe-Version':'2026-09-30.preview'},body:form,redirect:'manual'},8000)
  if(session.livemode!==false||typeof session.id!=='string'||!/^cs_test_[A-Za-z0-9_]+$/.test(session.id)||typeof session.url!=='string'||new URL(session.url).origin!=='https://checkout.stripe.com')throw new Error('Unexpected checkout response')
  if(session.currency!=='gbp'||!Number.isSafeInteger(session.amount_total)||session.amount_total!==quote.total_pence||session.client_reference_id!==orderId||session.mode!=='payment'||session.payment_status!=='unpaid'||session.status!=='open')throw new Error('Unexpected checkout response')
  const checkoutUrl=new URL(session.url)

@@ -6,7 +6,7 @@ export function createInventoryAuthenticator(config:{hqUrl:string;hqPublishableK
  try{
  if(!token||token.length>16384)return null
  const headers={apikey:config.hqPublishableKey,Authorization:'Bearer '+token}
- const options={headers,redirect:'error' as const,cache:'no-store' as const}
+ const options={headers,redirect:'manual' as const,cache:'no-store' as const}
  const user=await boundedJson(new URL('/auth/v1/user',origin),options)
  if(typeof user?.id!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(user.id)||user.is_anonymous===true)return null
  const url=new URL('/rest/v1/profiles',origin)
