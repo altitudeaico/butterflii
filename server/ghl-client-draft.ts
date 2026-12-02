@@ -7,7 +7,7 @@ export function createGhlClient(config:GhlConfig, transport:typeof fetch=fetch){
  async function call(method:string,path:string,body?:RecordData){
   if(!config.enabled||!config.token||!id(config.locationId))throw Error('GHL disabled');
   let response:Response;
-  try{response=await transport('https://services.leadconnectorhq.com'+path,{method,redirect:'error',headers:{Authorization:'Bearer '+config.token,Version:'2021-07-28','Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(10000)});}
+  try{response=await transport('https://services.leadconnectorhq.com'+path,{method,redirect:'manual',headers:{Authorization:'Bearer '+config.token,Version:'2021-07-28','Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(10000)});}
   catch{throw Error('GHL transport failed; reconcile ambiguous writes');}
   if(!response.ok)throw Error('GHL HTTP '+response.status);
   try{return record(await response.json());}catch{throw Error('Invalid GHL response');}

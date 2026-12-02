@@ -11,7 +11,7 @@ test('HQ authentication and inventory boundary',async(t)=>{
  calls++
  assert.equal(url.origin,'https://hq.example.test')
  assert.equal(new Headers(options.headers).get('authorization'),'Bearer token')
- assert.equal(options.redirect,'error')
+ assert.equal(options.redirect,'manual')
  if(url.pathname==='/auth/v1/user')return Response.json(user,{status:userStatus})
  assert.equal(url.pathname,'/rest/v1/profiles')
  assert.equal(url.searchParams.get('id'),'eq.'+id)

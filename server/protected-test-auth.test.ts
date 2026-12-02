@@ -10,7 +10,7 @@ test('real authenticator composition verifies user and profile before mocked Str
  authCalls++
  assert.equal(url.origin,hq.hqUrl)
  assert.equal(new Headers(options.headers).get('authorization'),'Bearer fixture')
- assert.equal(options.redirect,'error')
+ assert.equal(options.redirect,'manual')
  if(url.pathname==='/auth/v1/user')return Response.json({id},{status})
  assert.equal(url.pathname,'/rest/v1/profiles')
  assert.equal(url.searchParams.get('id'),'eq.'+id)

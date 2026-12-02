@@ -86,7 +86,7 @@ if(path==='/api/staging/catalogue'||path==='/api/staging/orders'){
   if(expected==='POST'&&order.session){
    if(!/^cs_test_[A-Za-z0-9_]+$/.test(order.session))throw Error('Invalid session')
    const endpoint='https://api.stripe.com/v1/checkout/sessions/'+encodeURIComponent(order.session)
-   const options={headers:{Authorization:'Bearer '+env.STRIPE_TEST_SECRET_KEY,'Stripe-Version':'2026-09-30.preview'},redirect:'error' as const}
+   const options={headers:{Authorization:'Bearer '+env.STRIPE_TEST_SECRET_KEY,'Stripe-Version':'2026-09-30.preview'},redirect:'manual' as const}
    let s=await boundedJson(endpoint,options,8000)
    if(cancel&&s.status==='open'){
     // A racing payment/expiry may make expire fail: always retrieve authoritative state again.

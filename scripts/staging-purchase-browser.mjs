@@ -73,7 +73,7 @@ try{
   await hqPage.getByRole('button',{name:'Sign out',exact:true}).click();await savedOrders.waitFor({state:'hidden'});await hqPage.close();
   await page.locator('#staging-signout').click();assert.equal(await page.locator('#staging-orders').isVisible(),false);assert.equal(await page.locator('#staging-order-list').innerText(),'');assert.equal(await page.locator('#staging-basket').isVisible(),true);
   // A lost browser response retries the same order and same Stripe session.
-  await go('/shop.html');await buy(page,'Giraffe').click();loseNext=true;await page.locator('#staging-pay').click();await page.locator('#staging-retry').waitFor({state:'visible'});
+  await go('/shop.html');await buy(page,'Giraffe').click();loseNext=true;await page.locator('#staging-pay').click();await page.locator('#staging-retry').waitFor({state:'visible'});await page.locator('#staging-pay-status').filter({hasText:'Payment did not start'}).waitFor();assert.match(await page.locator('#staging-pay-status').innerText(),/reserved item are kept/);
   const sessionsBefore=f.sessions.size;await page.locator('#staging-retry').click();await page.getByRole('heading',{name:'Mock Stripe test checkout'}).waitFor();assert.equal(f.sessions.size,sessionsBefore);
   await page.getByRole('link',{name:'Back to shop'}).click();await page.locator('#staging-result').filter({hasText:'Stock has been released'}).waitFor();
   assert.equal((await f.db.query("SELECT count(*)::int n FROM butterflii.orders WHERE status='expired'")).rows[0].n,1);

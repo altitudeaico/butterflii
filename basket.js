@@ -2,7 +2,6 @@
 (function(){
 const products=new Map();
 for(const [slug,p] of Object.entries(window.ARTWORKS||{})) products.set(slug,{slug,name:p.name,price:Math.round(Number(p.price.replace('£',''))*100),max:1,status:p.status});
-for(const p of window.MERCHANDISE||[]) products.set(p.id,{slug:p.id,name:p.name,price:Math.round(p.price*100),max:10,status:p.status});
 const key='butterflii-basket-v1';
 const destinations=['collection','uk-mainland','uk-remote','europe','north-america','international'];
 let destination='';
