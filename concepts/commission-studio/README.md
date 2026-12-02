@@ -37,3 +37,7 @@ Open `new-salon.html` for the selected direction developed as an illustrated stu
 ## GitHub branch preview
 
 This branch now uses scripts/build-concept.cjs and server/concept-worker.ts for its isolated Cloudflare branch preview. The build serves the photographic study at / and bundles its backdrop and artwork images locally. API requests return 404; checkout is disabled and no database binding is declared. Main and its public deployment configuration are unchanged. Do not merge the branch-specific Wrangler configuration into production.
+
+## Actual studio logo
+
+The current photographic concept uses the existing transparent purple butterfly PNG from hq/public/logo-mark.png, byte-for-byte, in its header and footer. It replaces the legacy gold SVG mark while preserving the refined text wordmark. No logo redrawing, recolouring or image generation is applied.
