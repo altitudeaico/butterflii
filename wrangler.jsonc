@@ -2,6 +2,7 @@
   "name": "butterflii",
   "compatibility_date": "2026-11-27",
   "workers_dev": true,
+  "keep_vars": true,
   "main": "server/storefront-worker.ts",
   "build": {
     "command": "node scripts/build-public.cjs"
@@ -16,5 +17,20 @@
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "none"
   },
-  "previews": {}
+  "previews": {
+    "vars": {
+      "BUTTERFLII_ENVIRONMENT": "staging",
+      "HQ_URL": "https://ypyxshljancxlvtjlpyo.supabase.co",
+      "STAGING_CHECKOUT_ENABLED": "true"
+    },
+    "hyperdrive": [
+      {
+        "binding": "STAGING_DATABASE",
+        "id": "f8ff557a5dba4d1697766cf9c6a6f0fe"
+      }
+    ]
+  },
+  "compatibility_flags": [
+    "nodejs_compat"
+  ]
 }

@@ -1,0 +1,14 @@
+BEGIN;
+CREATE ROLE butterflii_storefront NOLOGIN NOINHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
+GRANT USAGE ON SCHEMA butterflii TO butterflii_storefront;
+GRANT butterflii_checkout_runtime TO postgres WITH SET TRUE;
+CREATE FUNCTION butterflii.storefront_start(p_order uuid,p_items jsonb,p_shipping integer) RETURNS jsonb LANGUAGE sql SECURITY DEFINER SET search_path='' AS $$ SELECT butterflii.start_first_sale_checkout(p_order,p_items,p_shipping) $$;
+CREATE FUNCTION butterflii.storefront_reconcile(p_order uuid,p_event text,p_evidence jsonb) RETURNS text LANGUAGE sql SECURITY DEFINER SET search_path='' AS $$ SELECT butterflii.reconcile_checkout_draft(p_order,p_event,p_evidence) $$;
+GRANT CREATE ON SCHEMA butterflii TO butterflii_checkout_runtime;
+ALTER FUNCTION butterflii.storefront_start(uuid,jsonb,integer) OWNER TO butterflii_checkout_runtime;
+ALTER FUNCTION butterflii.storefront_reconcile(uuid,text,jsonb) OWNER TO butterflii_checkout_runtime;
+REVOKE CREATE ON SCHEMA butterflii FROM butterflii_checkout_runtime;
+REVOKE ALL ON FUNCTION butterflii.storefront_start(uuid,jsonb,integer),butterflii.storefront_reconcile(uuid,text,jsonb) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION butterflii.storefront_start(uuid,jsonb,integer),butterflii.storefront_reconcile(uuid,text,jsonb) TO butterflii_storefront;
+GRANT butterflii_checkout_runtime TO postgres WITH SET FALSE;
+COMMIT;
