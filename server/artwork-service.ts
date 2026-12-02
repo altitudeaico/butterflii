@@ -23,7 +23,7 @@ export function createArtworkService(config: ArtworkServiceConfig) {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify(params),
-      redirect: 'error',
+      redirect: 'manual',
       cache: 'no-store',
     })
     if (!response.ok) throw new Error('Commerce operation failed')

@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs'
 import {boundedJson} from './bounded-json.ts'
 import {UpstreamError} from './checkout-diagnostics.ts'
 test('Worker outbound calls never use unsupported redirect mode',()=>{
- for(const file of ['stripe-checkout.ts','staging-runtime.ts','inventory-auth.ts','bounded-json.ts']){
+ for(const file of ['stripe-checkout.ts','staging-runtime.ts','inventory-auth.ts','bounded-json.ts','artwork-auth.ts','artwork-service.ts','ghl-client-draft.ts']){
   assert.doesNotMatch(readFileSync(new URL(file,import.meta.url),'utf8'),/redirect\s*:\s*['"]error['"]/)
  }
 })

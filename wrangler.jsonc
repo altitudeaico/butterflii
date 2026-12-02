@@ -21,7 +21,8 @@
     "vars": {
       "BUTTERFLII_ENVIRONMENT": "staging",
       "HQ_URL": "https://ypyxshljancxlvtjlpyo.supabase.co",
-      "STAGING_CHECKOUT_ENABLED": "true"
+      "STAGING_CHECKOUT_ENABLED": "true",
+      "HQ_PUBLISHABLE_KEY": "sb_publishable_EAkaTmxUobuZyd80Vqintw_Yne7JmDZ"
     },
     "hyperdrive": [
       {
