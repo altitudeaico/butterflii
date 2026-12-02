@@ -25,3 +25,7 @@ Open `index.html` and use the three direction controls at the top. It is a stand
 Choose the atmosphere and typography first. Existing artwork photos are shown intact, including their easels; a future photography pass should capture consistent, accurate colour, clear edges and surface detail. Do not digitally fabricate scale, framing or installed artwork as factual product photography.
 
 Copy is a creative proposal, not a verified artist statement. Confirm the artist’s own wording before release. No concept has been merged or deployed.
+
+## Purple studio entrance revision
+
+Open `new-salon.html` for the selected direction developed as an illustrated studio space: purple plaster walls, window light, viewing wall, timber worktable and olive bench. The existing butterfly SVG is copied unchanged from the public homepage and paired with the editorial wordmark. Select either artwork to inspect its actual photograph; enquiry controls open a non-submitting preview. Room and framing are expressly illustrative. No real installation, dimensions or artist quotes are fabricated. Purple uses the existing #c45ef5 signature with deeper plum surfaces.
