@@ -33,3 +33,7 @@ Open `new-salon.html` for the selected direction developed as an illustrated stu
 ## Approved photographic direction
 
 `purple-studio.html` uses `assets/purple-studio-backdrop.png`, an AI-generated imagined purple salon backdrop created from the approved atmosphere study. It contains no baked-in logo, text or painting. The unchanged butterfly SVG, navigation, actual artwork photographs and text remain separate HTML elements. The backdrop is conceptual, not a documentary image of the artist’s physical workspace. Earlier concepts remain available for comparison.
+
+## GitHub branch preview
+
+This branch now uses scripts/build-concept.cjs and server/concept-worker.ts for its isolated Cloudflare branch preview. The build serves the photographic study at / and bundles its backdrop and artwork images locally. API requests return 404; checkout is disabled and no database binding is declared. Main and its public deployment configuration are unchanged. Do not merge the branch-specific Wrangler configuration into production.
