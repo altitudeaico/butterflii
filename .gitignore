@@ -1,0 +1,13 @@
+# Local secrets and environment files
+.env*
+.dev.vars*
+!.env.example
+!.dev.vars.example
+# Local build and tooling output
+node_modules/
+.wrangler/
+dist-public/
+
+seo-draft-output/
+test-output/
+dist-staging/

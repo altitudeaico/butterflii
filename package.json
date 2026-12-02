@@ -1,0 +1,19 @@
+{
+  "name": "butterflii-storefront",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "test": "node --test --test-concurrency=1 tests/*.test.cjs server/*.test.ts hq/src/lib/*.test.ts",
+    "build": "node scripts/build-public.cjs",
+    "test:staging-browser": "node scripts/staging-purchase-browser.mjs",
+    "build:staging": "node scripts/build-staging.cjs"
+  },
+  "dependencies": {
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.1",
+    "wrangler": "4.169.1"
+  },
+  "type": "module"
+}
