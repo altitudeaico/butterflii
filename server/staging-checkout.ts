@@ -1,3 +1,4 @@
+import {CheckoutFailure} from './checkout-diagnostics.ts'
 import {createFirstSaleTestService,type SqlExecutor} from './first-sale-store.ts'
 export const stagingOrigin='https://bus-02-integration-candidate-butterflii.olatoyefirm.workers.dev'
 export function stagingCheckout(query:SqlExecutor,env:{BUTTERFLII_ENVIRONMENT?:string;STAGING_CHECKOUT_ENABLED?:string;STRIPE_TEST_SECRET_KEY?:string},authorize:(request:Request)=>Promise<boolean>,start?:(id:string,items:{slug:string;quantity:number}[],shipping:number)=>Promise<unknown>){
@@ -19,6 +20,6 @@ export function stagingCheckout(query:SqlExecutor,env:{BUTTERFLII_ENVIRONMENT?:s
  if(!input||typeof input!=='object'||Object.keys(input).some(k=>!['orderId','items','delivery'].includes(k))||input.delivery!=='collection')return reply({error:'Only collection is available in this rehearsal'},400)
  if(typeof input.orderId!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(input.orderId)||!Array.isArray(input.items)||input.items.length<1||input.items.length>9||input.items.some((x:unknown)=>!x||typeof x!=='object'||Object.keys(x).some(k=>!['slug','quantity'].includes(k))||typeof (x as {slug?:unknown}).slug!=='string'||(x as {quantity?:unknown}).quantity!==1))return reply({error:'Invalid basket'},400)
  return reply(await (start??createFirstSaleTestService(query,{secret:env.STRIPE_TEST_SECRET_KEY!,origin:stagingOrigin}))(input.orderId,input.items,0),200)
- }catch(error){const message=error instanceof Error?error.message:'';return reply({error:/Stock unavailable|Invalid basket|Invalid request|Duplicate|Unapproved artwork|Basket conflict/.test(message)?'Item unavailable or basket changed. Refresh availability before trying again.':'Test checkout unavailable. Retain this order reference for reconciliation.'},/Stock unavailable|Invalid basket|Invalid request|Duplicate|Unapproved artwork|Basket conflict/.test(message)?409:503)}
+ }catch(error){const message=error instanceof Error?error.message:'',conflict=/Stock unavailable|Invalid basket|Invalid request|Duplicate|Unapproved artwork|Basket conflict/.test(message),diagnostic=error instanceof CheckoutFailure?error.detail:undefined;return reply({error:conflict?'Item unavailable or basket changed. Refresh availability before trying again.':'Test checkout unavailable. Retain this order reference for reconciliation.',...(diagnostic?{diagnostic}:{})},conflict?409:503)}
  }
 }
