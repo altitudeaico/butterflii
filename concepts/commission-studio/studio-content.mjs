@@ -2,6 +2,7 @@ import {galleryWorks} from './gallery-data.mjs';
 // Only explicitly published items appear. Add process, handover and video entries here
 // once their real files, captions and artwork associations have been supplied.
 export const socialChannels=[
+ {name:'YouTube',url:'https://www.youtube.com/@theelsieedit-s8h'},
  {name:'Instagram',url:'https://www.instagram.com/butterflii_artstudio/'},
  {name:'TikTok',url:'https://www.tiktok.com/@butterflii_artstudio'}
 ];
