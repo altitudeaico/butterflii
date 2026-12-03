@@ -41,3 +41,13 @@ Adapter tests: `node --test supabase/functions/butterflii-commission-sync-previe
 ## Studio pricing and lead time
 
 The studio sets commission prices. The enquiry does not ask visitors for a budget or invite them to set a price. Contract version 2 strips legacy budget/date inputs and records `pricing: studio-set`, `completionWeeks: 2`, `timing: two-weeks`. Completion is two weeks from commission confirmation; postage/delivery is additional time afterwards. No visitor-selected completion deadline is promised. The proposal provides the price and arrangements, with the working 50% reservation rate.
+
+## CRM and email review checkpoint
+
+The existing enquiry pipeline has been updated in GHL to eight stages: New Enquiry, Brief discussion, Proposal sent, Awaiting reservation, Commission booked, In progress, Ready for collection / dispatch, Completed. Existing first-stage ID is unchanged. Added Ready ID `12137512-1754-48a3-97cd-26c859cb910c`; Completed ID `03b1a92f-6eb5-4040-bc15-f3af4fcd324a`. Declined enquiries use Lost status.
+
+GHL integration `Butterflii commission enquiries preview` was created with contacts.write and opportunities.write only (ID `6b1149621121eb670dc60b01`). Its key has NOT been stored in Supabase; a browser restart lost the temporary clipboard. Do not reproduce credentials in source, logs or this document. Supabase sign-in was completed. Credential replacement/rotation must be performed by the user through browser handoff. The dispatcher remains disabled and enquiries remain pending CRM configuration.
+
+Actual GHL templates updated and saved: BFL-T17 acknowledgement (`6b0c37e063777a4a5e2a106b`) and BFL-T20 parent alert (`6b0c37e4d668206eb78d6e00`), including subjects and preheaders. The current saved sender is Butterflii Art Studio / hello@butterfliiartstudio.com; domain authentication and actual delivery have not been verified. No test or customer email was sent. Opportunity.name must be resolved in opportunity-triggered workflow context before activation. Private file links are not emailed.
+
+Eight email design previews are generated from `operations/emails/commission-emails.mjs` by `operations/emails/build-preview.mjs`, at `/email-preview`. Only T17 and T20 have been installed in GHL so far. Other designs are review drafts with inactive example links; do not send them. Stage changes alone must never imply paid reservation or dispatch. Keep the proposal/payment/fulfilment checks and parent review. Studio prices, two-week completion, and additional delivery time are reflected in the drafts.
