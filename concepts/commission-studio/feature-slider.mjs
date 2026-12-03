@@ -1,0 +1,29 @@
+const room=document.getElementById('studio');
+const slides=[...room.querySelectorAll('[data-feature-slide]')];
+const controls=[...room.querySelectorAll('[data-feature]')];
+const pause=document.getElementById('feature-pause');
+const reduced=matchMedia('(prefers-reduced-motion:reduce)');
+const copy=[
+ {title:'Original paintings by Elsie.',subtitle:'Private commissions.',link:'Enter the studio',href:'#selected-works'},
+ {title:'Meet Elsie.',subtitle:'The artist behind Butterflii.',link:'About Elsie',href:'#about-elsie'},
+ {title:'A painting of your own.',subtitle:'Made by commission.',link:'Enquire about a commission',href:'#commissions'}
+];
+let current=0,timer=null,paused=reduced.matches;
+function stop(){clearTimeout(timer);timer=null}
+function schedule(){stop();if(!paused&&!document.hidden)timer=setTimeout(()=>{show((current+1)%slides.length);schedule()},9000)}
+function syncPause(){pause.textContent=paused?'Play':'Pause';pause.setAttribute('aria-label',paused?'Play feature slideshow':'Pause feature slideshow')}
+function show(index,announce=false){current=index;slides.forEach((s,i)=>s.hidden=i!==index);controls.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));const data=copy[index];document.getElementById('feature-title').textContent=data.title;document.getElementById('feature-subtitle').textContent=data.subtitle;const link=document.getElementById('feature-link');link.textContent=data.link;link.href=data.href;if(announce)document.getElementById('feature-status').textContent='Feature '+(index+1)+' of '+slides.length+': '+data.title}
+function select(index){paused=true;stop();syncPause();show(index,true)}
+controls.forEach((button,i)=>button.addEventListener('click',()=>select(i)));
+pause.addEventListener('click',()=>{paused=!paused;syncPause();schedule()});
+room.addEventListener('focusin',()=>{paused=true;stop();syncPause()});
+room.addEventListener('pointerenter',stop);room.addEventListener('pointerleave',schedule);
+room.addEventListener('keydown',event=>{if(event.target.closest('.feature-controls')&&['ArrowLeft','ArrowRight'].includes(event.key)){event.preventDefault();const next=(current+(event.key==='ArrowRight'?1:-1)+slides.length)%slides.length;select(next);controls[next].focus()}});
+let touchStart=null;
+room.addEventListener('touchstart',event=>{touchStart={x:event.changedTouches[0].clientX,y:event.changedTouches[0].clientY}},{passive:true});
+room.addEventListener('touchend',event=>{if(!touchStart)return;const x=event.changedTouches[0].clientX-touchStart.x,y=event.changedTouches[0].clientY-touchStart.y;touchStart=null;if(Math.abs(x)>60&&Math.abs(x)>Math.abs(y)*1.5)select((current+(x<0?1:-1)+slides.length)%slides.length)},{passive:true});
+document.addEventListener('visibilitychange',schedule);
+reduced.addEventListener('change',event=>{if(event.matches){paused=true;stop();syncPause()}});
+// Never rotate a feature away while its artwork details are open.
+const work=document.getElementById('work-dialog');work.addEventListener('close',schedule);work.addEventListener('focusin',()=>{paused=true;stop();syncPause()});
+syncPause();schedule();
