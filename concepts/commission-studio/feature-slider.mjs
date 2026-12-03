@@ -16,7 +16,7 @@ function show(index,announce=false){current=index;slides.forEach((s,i)=>s.hidden
 function select(index){paused=true;stop();syncPause();show(index,true)}
 controls.forEach((button,i)=>button.addEventListener('click',()=>select(i)));
 pause.addEventListener('click',()=>{paused=!paused;syncPause();schedule()});
-room.addEventListener('focusin',()=>{paused=true;stop();syncPause()});
+room.addEventListener('focusin',event=>{stop();if(event.target===pause)return;paused=true;syncPause()});
 room.addEventListener('pointerenter',stop);room.addEventListener('pointerleave',schedule);
 room.addEventListener('keydown',event=>{if(event.target.closest('.feature-controls')&&['ArrowLeft','ArrowRight'].includes(event.key)){event.preventDefault();const next=(current+(event.key==='ArrowRight'?1:-1)+slides.length)%slides.length;select(next);controls[next].focus()}});
 let touchStart=null;
