@@ -7,8 +7,8 @@ for(const [from,to] of [['purple-studio.html','index.html'],['index.html','direc
  if(from==='purple-studio.html')html=html.replaceAll('href="index.html"','href="directions.html"');
  fs.writeFileSync(path.join(out,to),html);
 }
-for(const name of ['purple-studio-backdrop.png','butterflii-logo.png','gold-gallery-display.png','hero-frame-light.png'])fs.copyFileSync(path.join(source,'assets',name),path.join(out,'assets',name));
-for(const name of ['gallery.mjs','gallery-data.mjs','feature-slider.mjs'])fs.copyFileSync(path.join(source,name),path.join(out,'assets',name));
+for(const name of ['purple-studio-backdrop.png','butterflii-logo.png','gold-gallery-display.png','hero-frame-light.png','studio-room-desktop.png','studio-room-mobile.png'])fs.copyFileSync(path.join(source,'assets',name),path.join(out,'assets',name));
+for(const name of ['gallery.mjs','gallery-data.mjs','feature-slider.mjs','room-layout.mjs'])fs.copyFileSync(path.join(source,name),path.join(out,'assets',name));
 fs.copyFileSync(path.join(root,'images/elsie-1.jpg'),path.join(out,'assets/elsie-1.jpg'));
 for(const slug of ['lemons','purple-abstract','giraffe','turtle-in-the-sea','sunset','red-sky','starfish','bubbles','abstract'])fs.copyFileSync(path.join(root,'images/art-'+slug+'.jpg'),path.join(out,'assets/art-'+slug+'.jpg'));
 for(const name of ['index.html','directions.html','illustrated.html','selected-works.html']){

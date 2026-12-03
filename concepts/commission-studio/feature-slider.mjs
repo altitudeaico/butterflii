@@ -1,4 +1,16 @@
+import {coverScene} from './room-layout.mjs';
 const room=document.getElementById('studio');
+const scene=document.getElementById('room-scene');
+const backdrop=document.getElementById('room-backdrop');
+function fitRoom(){
+ if(!backdrop.naturalWidth||!backdrop.naturalHeight)return;
+ const fit=coverScene(room.clientWidth,room.clientHeight,backdrop.naturalWidth,backdrop.naturalHeight,matchMedia('(max-width:760px)').matches?.5:.72);
+ scene.style.width=fit.width+'px';scene.style.height=fit.height+'px';scene.style.left=fit.left+'px';scene.style.top=fit.top+'px';scene.classList.add('is-ready');
+}
+backdrop.addEventListener('load',fitRoom);
+new ResizeObserver(fitRoom).observe(room);
+matchMedia('(max-width:760px)').addEventListener('change',()=>requestAnimationFrame(fitRoom));
+fitRoom();
 const slides=[...room.querySelectorAll('[data-feature-slide]')];
 const controls=[...room.querySelectorAll('[data-feature]')];
 const pause=document.getElementById('feature-pause');
