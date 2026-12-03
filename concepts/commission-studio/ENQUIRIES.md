@@ -25,3 +25,15 @@ For the GHL connection: upsert a contact by email, create one opportunity per en
 `node scripts/build-concept.cjs`
 
 Hosted checks: save a synthetic preview enquiry with a private upload, repeat the same UUID/content, reject changed content, reject other origins and invalid image bytes, confirm anonymous database/RPC access is denied. Do not use real client details for testing.
+
+## Prepared GHL dispatcher
+
+`butterflii-commission-sync-preview` is service-role-only (JWT verification plus exact server-role check). It stays disabled until both `BUTTERFLII_GHL_COMMISSION_TOKEN` and `BUTTERFLII_GHL_COMMISSION_ENABLED=true` exist in its server environment. No secret belongs in the browser or Git. The intake schedules a background dispatch after durable saving, so a CRM outage never loses the enquiry or blocks confirmation. Existing saved rows remain pending until explicitly retried.
+
+Audit on 3 December found the existing `Butterflii Enquiries` pipeline, ID `pK7WPHzNzzTLfTaecSzn`, with first stage `New Enquiry`, ID `8ca4ac2f-8747-47ff-956e-ea32e9cfd486`. The only existing website private integration is read-only. Do not broaden it silently. The new integration needs only `contacts.write` and `opportunities.write`; no messaging, payment or workflow scopes.
+
+Apply `database/commission-crm-preview.sql`, then deploy dispatcher `index.ts` and `ghl-sync.mjs`. Per-step checkpoints record contact, opportunity and note IDs. A timeout or rejection moves the outbox to `needs_review`; a process crash leaves it `processing`. Neither is automatically replayed, because HighLevel does not support idempotency on these writes. Reconcile in GHL before requeueing. The brief is HTML-escaped, and private upload URLs never enter CRM notes. Budgets are not booked revenue. No marketing tags or messaging calls are made. Audit active workflows before enabling writes, as GHL contact/opportunity creation can itself trigger automations.
+
+HighLevel permits only one opportunity per contact in a pipeline unless the location allows multiple opportunities. A repeat-client rejection goes to `needs_review` rather than overwriting a previous commission. Confirm the intended account setting before production launch.
+
+Adapter tests: `node --test supabase/functions/butterflii-commission-sync-preview/ghl-sync.test.mjs`. Provider references: https://marketplace.gohighlevel.com/docs/ghl/opportunities/create-opportunity/ and https://marketplace.gohighlevel.com/docs/ghl/contacts/create-note/ .

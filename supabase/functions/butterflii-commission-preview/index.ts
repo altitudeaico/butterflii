@@ -29,8 +29,9 @@ Deno.serve(async(req:Request)=>{
   const ip=req.headers.get('x-forwarded-for')||req.headers.get('x-real-ip')||'unknown';const ipHash=await digest(key+'|'+ip);
   const auth={apikey:key,Authorization:'Bearer '+key};
   async function rpc(action:string){const res=await fetch(url+'/rest/v1/rpc/butterflii_commission_intake_preview',{method:'POST',redirect:'manual',headers:{...auth,'Content-Type':'application/json'},body:JSON.stringify({p_id:id,p_fingerprint:fingerprint,p_ip_hash:ipHash,p_brief:brief,p_files:manifest,p_action:action}),signal:AbortSignal.timeout(15000)});const data=await res.json();if(!res.ok){if(data.message?.includes('rate_limit'))throw Error('rate');if(data.message?.includes('idempotency_conflict'))throw Error('conflict');throw Error('storage')}return data}
-  const begin=await rpc('begin');if(begin.state==='saved')return reply({reference:begin.reference,mode:'preview'});
+  const dispatch=()=>{const serviceKey=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');if(serviceKey)EdgeRuntime.waitUntil(fetch(url+'/functions/v1/butterflii-commission-sync-preview',{method:'POST',redirect:'manual',headers:{Authorization:'Bearer '+serviceKey,'Content-Type':'application/json'},body:JSON.stringify({id}),signal:AbortSignal.timeout(45000)}).then(r=>r.body?.cancel()).catch(()=>{}))};
+  const begin=await rpc('begin');if(begin.state==='saved'){dispatch();return reply({reference:begin.reference,mode:'preview'})}
   for(const file of files){const res=await fetch(url+'/storage/v1/object/'+bucket+'/'+file.path,{method:'POST',redirect:'manual',headers:{...auth,'Content-Type':file.type,'x-upsert':'true'},body:file.content,signal:AbortSignal.timeout(20000)});if(!res.ok)throw Error('upload')}
-  const saved=await rpc('complete');return reply({reference:saved.reference,mode:'preview'},201);
+  const saved=await rpc('complete');dispatch();return reply({reference:saved.reference,mode:'preview'},201);
  }catch(e){const code=e instanceof Error?e.message:'';if(code==='rate')return reply({error:'Too many enquiries have been sent recently. Please try again later.'},429);if(code==='conflict')return reply({error:'This enquiry changed during submission. Please change a field and try again.'},409);return reply({error:'We could not confirm your enquiry. Your answers are kept; please try again.'},503)}
 });
