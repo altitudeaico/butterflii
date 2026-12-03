@@ -2,7 +2,7 @@
 
 Preview page: `/commission-enquiry.html`. This is isolated from live commerce.
 
-Six stages collect purpose, idea and multiple gallery references, size, timing/budget/fulfilment, contact details and review. Links from a work pass `?reference=slug`; repeated parameters select multiple works. No sign-in or payment is required. The guide dimensions are provisional and explicitly illustrative.
+Six stages collect purpose, idea and multiple gallery references, size, studio pricing/lead time/fulfilment, contact details and review. Links from a work pass `?reference=slug`; repeated parameters select multiple works. No sign-in or payment is required. The guide dimensions are provisional and explicitly illustrative.
 
 `enquiry-contract.mjs` is the shared browser/server validation contract. The server validates again, strips irrelevant conditional answers, rejects unknown artwork references and verifies uploaded image signatures. Never trust client-only checks.
 
@@ -14,7 +14,7 @@ Apply `database/commission-enquiries-preview.sql` once. It creates isolated RLS-
 
 The submission UUID and canonical fingerprint make same-content retries return the existing reference. Different content with the same UUID is rejected. Intake reserves a row before uploading; retries recover partial uploads using deterministic paths. Rate limits are eight new enquiries per IP hash per hour and 300 per day. The salted IP hash is never exposed to visitors. Origin checks are a browser boundary, not bot authentication; consider a managed bot challenge before opening a production endpoint.
 
-CRM outbox entries deliberately start `awaiting_configuration`. **GHL is not yet connected and no confirmation email, WhatsApp message or marketing workflow runs.** The interface explicitly says the enquiry was saved for testing. Do not claim a CRM sync or contact notification until verified in location `p33WPgqPZ7vXXtcjmE7C`.
+CRM outbox entries start `awaiting_configuration` and the enabled service-only dispatcher claims them after durable intake. Preview CRM sync was verified on 3 December in location `p33WPgqPZ7vXXtcjmE7C`. No email, WhatsApp or marketing workflow runs; the interface still identifies submissions as preview tests.
 
 For the GHL connection: upsert a contact by email, create one opportunity per enquiry, attach the brief/reference and private attachment access through the parent HQ, and record returned IDs in the outbox. Use the enquiry UUID as an integration identity. Retry failed syncs without losing briefs or creating duplicate opportunities. Keep marketing consent separate from permission to reply. Audit existing workflows before allowing tags or pipeline changes to send messages. Parent-managed HQ editing and intake review UI are follow-up work; do not expose storage to anonymous users.
 
@@ -46,8 +46,11 @@ The studio sets commission prices. The enquiry does not ask visitors for a budge
 
 The existing enquiry pipeline has been updated in GHL to eight stages: New Enquiry, Brief discussion, Proposal sent, Awaiting reservation, Commission booked, In progress, Ready for collection / dispatch, Completed. Existing first-stage ID is unchanged. Added Ready ID `12137512-1754-48a3-97cd-26c859cb910c`; Completed ID `03b1a92f-6eb5-4040-bc15-f3af4fcd324a`. Declined enquiries use Lost status.
 
-GHL integration `Butterflii commission enquiries preview` was created with contacts.write and opportunities.write only (ID `6b1149621121eb670dc60b01`). Its key has NOT been stored in Supabase; a browser restart lost the temporary clipboard. Do not reproduce credentials in source, logs or this document. Supabase sign-in was completed. Credential replacement/rotation must be performed by the user through browser handoff. The dispatcher remains disabled and enquiries remain pending CRM configuration.
+GHL integration `Butterflii commission enquiries preview` was created with contacts.write and opportunities.write only (ID `6b1149621121eb670dc60b01`). Its replacement key was saved by the user as an encrypted Supabase secret on 3 December. The preview dispatcher is enabled. Synthetic enquiry BFL-7CC6669358374040B6B9AF88E5E04069 reached state `sent`, with contact, opportunity and note IDs checkpointed and no error. Here `sent` means CRM sync completed, not an email send. The opportunity creation endpoint requires `/opportunities/`; the trailing slash is covered by an adapter regression test. No credentials are recorded in source or logs.
 
 Actual GHL templates updated and saved: BFL-T17 acknowledgement (`6b0c37e063777a4a5e2a106b`) and BFL-T20 parent alert (`6b0c37e4d668206eb78d6e00`), including subjects and preheaders. The current saved sender is Butterflii Art Studio / hello@butterfliiartstudio.com; domain authentication and actual delivery have not been verified. No test or customer email was sent. Opportunity.name must be resolved in opportunity-triggered workflow context before activation. Private file links are not emailed.
 
 Eight email design previews are generated from `operations/emails/commission-emails.mjs` by `operations/emails/build-preview.mjs`, at `/email-preview`. Only T17 and T20 have been installed in GHL so far. Other designs are review drafts with inactive example links; do not send them. Stage changes alone must never imply paid reservation or dispatch. Keep the proposal/payment/fulfilment checks and parent review. Studio prices, two-week completion, and additional delivery time are reflected in the drafts.
+
+
+Workflow `BFL-19 Commission enquiry notifications (review draft)` (`f28df66c-1c70-442c-b88c-88b4ac7a2aa9`) is saved in Draft, scoped to opportunity creation in Butterflii Enquiries. It contains the T20 parent alert to the parent business account and T17 customer acknowledgement. No emails were sent. Before publishing, verify sender domain authentication, merge values and that notifications wait for the full brief checkpoint, rather than merely opportunity creation. The CRM note is saved after opportunity creation, so the current trigger alone is not a completed-sync guarantee. Other lifecycle email designs are not wired.
