@@ -7,7 +7,7 @@ for(const [from,to] of [['purple-studio.html','index.html'],['index.html','direc
  if(from==='purple-studio.html')html=html.replaceAll('href="index.html"','href="directions.html"');
  fs.writeFileSync(path.join(out,to),html);
 }
-for(const name of ['purple-studio-backdrop.png','butterflii-logo.png'])fs.copyFileSync(path.join(source,'assets',name),path.join(out,'assets',name));
+for(const name of ['purple-studio-backdrop.png','butterflii-logo.png','gold-gallery-display.png'])fs.copyFileSync(path.join(source,'assets',name),path.join(out,'assets',name));
 for(const slug of ['lemons','purple-abstract','giraffe'])fs.copyFileSync(path.join(root,'images/art-'+slug+'.jpg'),path.join(out,'assets/art-'+slug+'.jpg'));
 for(const name of ['index.html','directions.html','illustrated.html']){
  const html=fs.readFileSync(path.join(out,name),'utf8');

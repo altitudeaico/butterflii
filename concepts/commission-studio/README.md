@@ -41,3 +41,7 @@ This branch now uses scripts/build-concept.cjs and server/concept-worker.ts for 
 ## Actual studio logo
 
 The current photographic concept uses the existing transparent purple butterfly PNG from hq/public/logo-mark.png, byte-for-byte, in its header and footer. It replaces the legacy gold SVG mark while preserving the refined text wordmark. No logo redrawing, recolouring or image generation is applied.
+
+## Framed gallery and per-work labels
+
+The gallery uses a generated gold frame and brass picture-light setting with actual artwork photographs overlaid in HTML. The label overlays the painting and includes the original purple butterfly logo. Lemons starts lower-left; each galleryWorks record has independent cardPosition and mobileCardPosition fields accepting bottom-left, bottom-right, top-left or top-right. Review controls allow trying corners without persisting a change; refresh restores the configured values. Artwork details use a native dialog and the full unmodified original photograph without any label overlay. The framed thumbnail is a cropped presentation. Room/framing are illustrative. No checkout or enquiry submission is enabled.
