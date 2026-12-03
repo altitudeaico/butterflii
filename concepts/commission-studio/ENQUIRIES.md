@@ -70,3 +70,7 @@ Tests were addressed only to parent-owned inboxes. The manual workflow run execu
 After rehearsal the workflow was returned to Draft, normal `ready` filtering restored and saved, and the synthetic opportunity marker restored to `ready`. No broad email activation, production storefront change, live payment activation or merge. The current preview still truthfully says that ordinary preview submissions do not send confirmation emails. Public activation requires coordinated preview/production copy and deployment, plus review of remaining launch prerequisites. Other lifecycle designs remain uninstalled/unwired.
 
 Validation: all 29 concept, email and adapter tests pass, including note failure blocking readiness, final readiness confirmation, ignored custom-field rejection, and completed-checkpoint no-op replay. The live opportunity-trigger test also confirms merge context.
+
+## Merge preparation
+
+The default `wrangler.jsonc` now preserves main’s existing storefront entrypoint, public build and staging bindings. Experimental deployment uses the explicit `wrangler.concept.jsonc` configuration instead (`wrangler deploy --config wrangler.concept.jsonc`); merging this source does not activate the commission concept on the production storefront. Existing hosted concept deployments remain separate. Static and browser catalogue checks now assert the approved zero-merchandise policy. Commission concept, email and CRM adapter tests run in CI.

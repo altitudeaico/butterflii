@@ -3,9 +3,9 @@
   "compatibility_date": "2026-11-27",
   "workers_dev": true,
   "keep_vars": true,
-  "main": "server/concept-worker.ts",
+  "main": "server/storefront-worker.ts",
   "build": {
-    "command": "node scripts/build-concept.cjs"
+    "command": "node scripts/build-public.cjs"
   },
   "assets": {
     "directory": "./dist-public",
@@ -19,9 +19,17 @@
   },
   "previews": {
     "vars": {
-      "BUTTERFLII_ENVIRONMENT": "concept",
-      "STAGING_CHECKOUT_ENABLED": "false"
-    }
+      "BUTTERFLII_ENVIRONMENT": "staging",
+      "HQ_URL": "https://ypyxshljancxlvtjlpyo.supabase.co",
+      "STAGING_CHECKOUT_ENABLED": "true",
+      "HQ_PUBLISHABLE_KEY": "sb_publishable_EAkaTmxUobuZyd80Vqintw_Yne7JmDZ"
+    },
+    "hyperdrive": [
+      {
+        "binding": "STAGING_DATABASE",
+        "id": "f8ff557a5dba4d1697766cf9c6a6f0fe"
+      }
+    ]
   },
   "compatibility_flags": [
     "nodejs_compat"
