@@ -58,3 +58,10 @@ Homepage shows three selected works and links to selected-works.html. Dedicated 
 Real source files currently available: two Elsie portraits and nine artwork photographs. No process or customer handover media has been supplied. Do not relabel these photographs as process or handover media. Add new image/video assets to the concept build and attach them to the relevant artwork slugs. Direct video supports optional caption tracks; externally hosted films use a poster and a link to the original platform, without automatically loading social embeds.
 
 Existing Instagram and TikTok URLs come from the original storefront. Elsie’s YouTube URL and expanded bio details are awaiting the parent. Add the confirmed YouTube URL to `socialChannels`; it will appear on the artist page, homepage and gallery social section together.
+
+
+## Golden Hour and HQ editing
+
+Golden Hour is the newest gallery entry, with a provisional title and stable UUID. Its attached handover film is the parent-supplied 1001187376.mp4 (17.73 seconds), with 1001187401.jpg as the artwork photograph. The earlier 43-second video is not attached: it shows a different painting and its association has not been confirmed.
+
+HQ integration remains required. The current HQ artwork workspace allows artist submissions and edits after requested changes, but does not edit this public portfolio. Keep the stable artwork ID and media links unchanged when title/description are edited. Intended flow: Elsie edits a draft in HQ; parent reviews/publishes it; public title, description, category, dimensions and media order are read from the published record. Slugs remain stable, with redirects if intentionally changed. Do not imply that source-file edits currently synchronise with HQ.

@@ -1,5 +1,5 @@
-import {renderWorkMedia} from './media.mjs';
-import {galleryWorks,paginate,pageForAnchor} from './gallery-data.mjs';
+import {renderWorkMedia} from './media.mjs?v=golden-hour';
+import {galleryWorks,paginate,pageForAnchor} from './gallery-data.mjs?v=golden-hour';
 const fullGallery=document.body.dataset.view==='gallery';
 const media=matchMedia('(max-width:700px)');let pageSize=media.matches?3:6;let currentPage=Number(new URLSearchParams(location.search).get('page'))||1;let currentSlug='';
 const corners=['bottom-left','bottom-right','top-left','top-right'];

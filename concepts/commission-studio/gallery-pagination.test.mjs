@@ -1,16 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {galleryWorks,paginate,pageForAnchor} from './gallery-data.mjs';
-test('nine originals paginate without omissions or duplicates on desktop and mobile',()=>{
- assert.equal(galleryWorks.length,9);
+test('ten originals paginate without omissions or duplicates on desktop and mobile',()=>{
+ assert.equal(galleryWorks.length,10);
  for(const size of [6,3]){
   const pages=paginate(galleryWorks,1,size).pages;
   const all=Array.from({length:pages},(_,i)=>paginate(galleryWorks,i+1,size).items).flat();
   assert.deepEqual(all.map(w=>w.slug),galleryWorks.map(w=>w.slug));
-  assert.equal(new Set(all.map(w=>w.slug)).size,9);
+  assert.equal(new Set(all.map(w=>w.slug)).size,10);
  }
- assert.deepEqual([1,2].map(p=>paginate(galleryWorks,p,6).items.length),[6,3]);
- assert.deepEqual([1,2,3].map(p=>paginate(galleryWorks,p,3).items.length),[3,3,3]);
+ assert.deepEqual([1,2].map(p=>paginate(galleryWorks,p,6).items.length),[6,4]);
+ assert.deepEqual([1,2,3,4].map(p=>paginate(galleryWorks,p,3).items.length),[3,3,3,1]);
 });
 test('URL pages clamp safely and resizing retains the first visible artwork',()=>{
  assert.equal(paginate(galleryWorks,999,6).page,2);
@@ -27,5 +27,5 @@ test('portfolio data has no purchase metadata and preserves per-work label posit
   assert.ok(corners.includes(work.cardPosition));assert.ok(corners.includes(work.mobileCardPosition));
   assert.equal(work.price,undefined);assert.equal(work.checkout,undefined);
  }
- assert.equal(galleryWorks[0].slug,'lemons');assert.equal(galleryWorks[0].cardPosition,'bottom-left');
+ assert.equal(galleryWorks[0].slug,'golden-hour');assert.ok(galleryWorks[0].id);assert.equal(galleryWorks.find(w=>w.slug==='lemons').cardPosition,'bottom-left');
 });
