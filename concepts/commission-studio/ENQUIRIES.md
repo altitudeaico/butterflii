@@ -1,0 +1,27 @@
+# Commission enquiry preview
+
+Preview page: `/commission-enquiry.html`. This is isolated from live commerce.
+
+Six stages collect purpose, idea and multiple gallery references, size, timing/budget/fulfilment, contact details and review. Links from a work pass `?reference=slug`; repeated parameters select multiple works. No sign-in or payment is required. The guide dimensions are provisional and explicitly illustrative.
+
+`enquiry-contract.mjs` is the shared browser/server validation contract. The server validates again, strips irrelevant conditional answers, rejects unknown artwork references and verifies uploaded image signatures. Never trust client-only checks.
+
+## Storage and CRM boundary
+
+Supabase project `xkwngpybedpspjwurqmc`, Edge Function `butterflii-commission-preview`. The deployment includes `index.ts`, plus copies of `enquiry-contract.mjs` and `gallery-data.mjs` alongside it. Redeploy the function when either contract or gallery registry changes. Browser origin is restricted to the concept preview. This new public intake endpoint has JWT verification disabled because enquiries do not require customer accounts; private tables and the persistence RPC are service-role only.
+
+Apply `database/commission-enquiries-preview.sql` once. It creates isolated RLS-enabled preview intake and CRM outbox tables and a private upload bucket. Existing orders, inventory and HQ records are untouched. Four reference images maximum, 3 MB each, JPG/PNG/WebP. No public upload URLs. Keep service credentials in Edge Function environment only.
+
+The submission UUID and canonical fingerprint make same-content retries return the existing reference. Different content with the same UUID is rejected. Intake reserves a row before uploading; retries recover partial uploads using deterministic paths. Rate limits are eight new enquiries per IP hash per hour and 300 per day. The salted IP hash is never exposed to visitors. Origin checks are a browser boundary, not bot authentication; consider a managed bot challenge before opening a production endpoint.
+
+CRM outbox entries deliberately start `awaiting_configuration`. **GHL is not yet connected and no confirmation email, WhatsApp message or marketing workflow runs.** The interface explicitly says the enquiry was saved for testing. Do not claim a CRM sync or contact notification until verified in location `p33WPgqPZ7vXXtcjmE7C`.
+
+For the GHL connection: upsert a contact by email, create one opportunity per enquiry, attach the brief/reference and private attachment access through the parent HQ, and record returned IDs in the outbox. Use the enquiry UUID as an integration identity. Retry failed syncs without losing briefs or creating duplicate opportunities. Keep marketing consent separate from permission to reply. Audit existing workflows before allowing tags or pipeline changes to send messages. Parent-managed HQ editing and intake review UI are follow-up work; do not expose storage to anonymous users.
+
+## Validation
+
+`node --test concepts/commission-studio/*.test.mjs`
+
+`node scripts/build-concept.cjs`
+
+Hosted checks: save a synthetic preview enquiry with a private upload, repeat the same UUID/content, reject changed content, reject other origins and invalid image bytes, confirm anonymous database/RPC access is denied. Do not use real client details for testing.

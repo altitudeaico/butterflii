@@ -18,7 +18,7 @@ const reduced=matchMedia('(prefers-reduced-motion:reduce)');
 const copy=[
  {title:'Original paintings by Elsie.',subtitle:'Private commissions.',link:'Enter the studio',href:'#selected-works'},
  {title:'Meet Elsie.',subtitle:'The artist behind Butterflii.',link:'About Elsie',href:'elsie.html'},
- {title:'A painting of your own.',subtitle:'Made by commission.',link:'Enquire about a commission',href:'#commissions'}
+ {title:'A painting of your own.',subtitle:'Made by commission.',link:'Enquire about a commission',href:'commission-enquiry.html'}
 ];
 let current=0,timer=null,paused=reduced.matches;
 function stop(){clearTimeout(timer);timer=null}
