@@ -37,3 +37,7 @@ Apply `database/commission-crm-preview.sql`, then deploy dispatcher `index.ts` a
 HighLevel permits only one opportunity per contact in a pipeline unless the location allows multiple opportunities. A repeat-client rejection goes to `needs_review` rather than overwriting a previous commission. Confirm the intended account setting before production launch.
 
 Adapter tests: `node --test supabase/functions/butterflii-commission-sync-preview/ghl-sync.test.mjs`. Provider references: https://marketplace.gohighlevel.com/docs/ghl/opportunities/create-opportunity/ and https://marketplace.gohighlevel.com/docs/ghl/contacts/create-note/ .
+
+## Studio pricing and lead time
+
+The studio sets commission prices. The enquiry does not ask visitors for a budget or invite them to set a price. Contract version 2 strips legacy budget/date inputs and records `pricing: studio-set`, `completionWeeks: 2`, `timing: two-weeks`. Completion is two weeks from commission confirmation; postage/delivery is additional time afterwards. No visitor-selected completion deadline is promised. The proposal provides the price and arrangements, with the working 50% reservation rate.
