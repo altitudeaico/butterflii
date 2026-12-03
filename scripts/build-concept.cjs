@@ -13,7 +13,7 @@ fs.copyFileSync(path.join(root,'images/elsie-1.jpg'),path.join(out,'assets/elsie
 for(const slug of ['lemons','purple-abstract','giraffe','turtle-in-the-sea','sunset','red-sky','starfish','bubbles','abstract'])fs.copyFileSync(path.join(root,'images/art-'+slug+'.jpg'),path.join(out,'assets/art-'+slug+'.jpg'));
 for(const name of ['index.html','directions.html','illustrated.html','selected-works.html']){
  const html=fs.readFileSync(path.join(out,name),'utf8');
- for(const match of html.matchAll(/(?:src|href)="(assets\/[^"]+)"/g))if(!fs.existsSync(path.join(out,match[1])))throw Error('Missing concept asset: '+match[1]);
+ for(const match of html.matchAll(/(?:src|href)="(assets\/[^"]+)"/g))if(!fs.existsSync(path.join(out,match[1].split('?')[0])))throw Error('Missing concept asset: '+match[1]);
  if(/<form|fetch\(/.test(html))throw Error('Concept must not submit data');
 }
 console.log('Built isolated studio concept. No commerce, HQ or database configuration.');
