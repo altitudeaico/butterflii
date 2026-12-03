@@ -49,3 +49,12 @@ The gallery uses a generated gold frame and brass picture-light setting with act
 ## Full portfolio and pagination
 
 Homepage shows three selected works and links to selected-works.html. Dedicated gallery includes all nine originals, with six per page above 700px and three per page on smaller screens. URL page state supports back/forward navigation. Resizing keeps the first visible work in view. Artwork details offer Previous work/Next work across all nine, with boundary buttons disabled. Labels retain independent desktop/mobile settings; original photographs open unobstructed. Three Node tests cover complete traversal, page bounds, responsive anchors and enquiry-only data.
+
+
+## Elsie and artwork media
+
+`elsie.html` is the dedicated artist page. `studio-content.mjs` is the shared media and channel registry used by the artist journal, homepage and artwork details. Each item has a stable ID, media type, category, caption, `artworkSlugs` array and explicit `published: true` flag. Items without that flag stay out of every public collection. Multiple work associations are supported.
+
+Real source files currently available: two Elsie portraits and nine artwork photographs. No process or customer handover media has been supplied. Do not relabel these photographs as process or handover media. Add new image/video assets to the concept build and attach them to the relevant artwork slugs. Direct video supports optional caption tracks; externally hosted films use a poster and a link to the original platform, without automatically loading social embeds.
+
+Existing Instagram and TikTok URLs come from the original storefront. Elsie’s YouTube URL and expanded bio details are awaiting the parent. Add the confirmed YouTube URL to `socialChannels`; it will appear on the artist page, homepage and gallery social section together.

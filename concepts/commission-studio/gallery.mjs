@@ -1,3 +1,4 @@
+import {renderWorkMedia} from './media.mjs';
 import {galleryWorks,paginate,pageForAnchor} from './gallery-data.mjs';
 const fullGallery=document.body.dataset.view==='gallery';
 const media=matchMedia('(max-width:700px)');let pageSize=media.matches?3:6;let currentPage=Number(new URLSearchParams(location.search).get('page'))||1;let currentSlug='';
@@ -6,7 +7,7 @@ const labels={'bottom-left':'Lower left','bottom-right':'Lower right','top-left'
 const workDialog=document.getElementById('work-dialog'),enquiryDialog=document.getElementById('enquiry-dialog');
 const workBySlug=Object.fromEntries(galleryWorks.map(w=>[w.slug,w]));
 let previousFocus=null;
-function openWork(slug){const work=workBySlug[slug];if(!work)return;if(!workDialog.open)previousFocus=document.activeElement;currentSlug=slug;document.getElementById('work-image').src='assets/art-'+slug+'.jpg';document.getElementById('work-image').alt=work.title+', original painting by Elsie';document.getElementById('work-title').textContent=work.title;document.getElementById('work-description').textContent=work.description;const index=galleryWorks.findIndex(w=>w.slug===slug);document.getElementById('work-counter').textContent='Work '+(index+1)+' of '+galleryWorks.length;document.getElementById('previous-work').disabled=index===0;document.getElementById('next-work').disabled=index===galleryWorks.length-1;if(!workDialog.open)workDialog.showModal()}
+function openWork(slug){const work=workBySlug[slug];if(!work)return;if(!workDialog.open)previousFocus=document.activeElement;currentSlug=slug;renderWorkMedia(slug);document.getElementById('work-image').src='assets/art-'+slug+'.jpg';document.getElementById('work-image').alt=work.title+', original painting by Elsie';document.getElementById('work-title').textContent=work.title;document.getElementById('work-description').textContent=work.description;const index=galleryWorks.findIndex(w=>w.slug===slug);document.getElementById('work-counter').textContent='Work '+(index+1)+' of '+galleryWorks.length;document.getElementById('previous-work').disabled=index===0;document.getElementById('next-work').disabled=index===galleryWorks.length-1;if(!workDialog.open)workDialog.showModal()}
 function renderGallery(focus=false){
  const root=document.getElementById('gallery-grid');root.replaceChildren();
  const result=paginate(galleryWorks,currentPage,pageSize);currentPage=result.page;
@@ -42,3 +43,5 @@ document.getElementById('previous-work').onclick=()=>moveWork(-1);document.getEl
 workDialog.addEventListener('keydown',event=>{if(event.key==='ArrowLeft'){event.preventDefault();moveWork(-1)}if(event.key==='ArrowRight'){event.preventDefault();moveWork(1)}});
 for(const b of document.querySelectorAll('.room [data-work]'))b.addEventListener('click',()=>openWork(b.dataset.work));
 document.getElementById('close-work').onclick=()=>workDialog.close();workDialog.addEventListener('close',()=>{const target=previousFocus?.isConnected?previousFocus:document.getElementById('gallery-heading');target?.focus({preventScroll:true})});document.getElementById('close-enquiry').onclick=()=>enquiryDialog.close();const enquire=document.getElementById('enquire');if(enquire)enquire.onclick=()=>enquiryDialog.showModal();document.getElementById('work-enquire').onclick=()=>{const work=workBySlug[currentSlug];document.getElementById('email-enquiry').href='mailto:olatoyefirm@gmail.com?subject='+encodeURIComponent('Butterflii commission enquiry')+'&body='+encodeURIComponent('I’m interested in a new commission, inspired by '+work.title+'.\n\nMy idea:\n\n');workDialog.close();enquiryDialog.showModal()};
+
+const linkedWork=new URLSearchParams(location.search).get('work');if(linkedWork&&workBySlug[linkedWork])openWork(linkedWork);
