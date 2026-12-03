@@ -45,3 +45,7 @@ The current photographic concept uses the existing transparent purple butterfly 
 ## Framed gallery and per-work labels
 
 The gallery uses a generated gold frame and brass picture-light setting with actual artwork photographs overlaid in HTML. The label overlays the painting and includes the original purple butterfly logo. Lemons starts lower-left; each galleryWorks record has independent cardPosition and mobileCardPosition fields accepting bottom-left, bottom-right, top-left or top-right. Review controls allow trying corners without persisting a change; refresh restores the configured values. Artwork details use a native dialog and the full unmodified original photograph without any label overlay. The framed thumbnail is a cropped presentation. Room/framing are illustrative. No checkout or enquiry submission is enabled.
+
+## Full portfolio and pagination
+
+Homepage shows three selected works and links to selected-works.html. Dedicated gallery includes all nine originals, with six per page above 700px and three per page on smaller screens. URL page state supports back/forward navigation. Resizing keeps the first visible work in view. Artwork details offer Previous work/Next work across all nine, with boundary buttons disabled. Labels retain independent desktop/mobile settings; original photographs open unobstructed. Three Node tests cover complete traversal, page bounds, responsive anchors and enquiry-only data.
