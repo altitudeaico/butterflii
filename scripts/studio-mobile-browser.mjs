@@ -38,8 +38,8 @@ try{
    }
    for(const card of await page.locator('.art-label').all()){
     if(!await card.isVisible())continue;
-    const layout=await card.evaluate(c=>{const t=c.querySelector('strong').getBoundingClientRect(),l=c.querySelector('img').getBoundingClientRect();return {titleRight:t.right,logoLeft:l.left,logoWidth:l.width,font:parseFloat(getComputedStyle(c.querySelector('strong')).fontSize)}});
-    assert.ok(layout.titleRight<=layout.logoLeft-3,'Artwork title and logo have separate space');assert.ok(layout.logoWidth<=14.1,'Compact butterfly logo');assert.ok(layout.font<=(phone?14:18),'Compact label title');
+    const layout=await card.evaluate(c=>{const t=c.querySelector('strong').getBoundingClientRect(),l=c.querySelector('img').getBoundingClientRect();return {titleBottom:t.bottom,logoTop:l.top,logoWidth:l.width,font:parseFloat(getComputedStyle(c.querySelector('strong')).fontSize)}});
+    assert.ok(layout.titleBottom<=layout.logoTop,'Butterfly stays in the View row below the title');assert.ok(layout.logoWidth<=14.1,'Compact butterfly logo');assert.ok(layout.font<=(phone?14:18),'Compact label title');
    }
    await page.screenshot({path:path.join(output,width+'-'+route.replace('.html','')+'.png'),fullPage:false});
    if(route==='selected-works.html'){
