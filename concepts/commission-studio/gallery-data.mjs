@@ -70,6 +70,9 @@ export const galleryWorks = [
   },
   {
     "slug": "starfish",
+    "imageSrc": "assets/art-starfish-prepared.jpg",
+    "cardImageSrc": "assets/art-starfish-portrait.jpg",
+    "imageFit": "contain",
     "title": "Starfish",
     "description": "Starfish, leaning palms and a golden shore.",
     "cardPosition": "top-left",
