@@ -19,10 +19,9 @@ function renderGallery(focus=false){
  const photo=document.createElement('img');photo.className='gallery-photo';photo.src='assets/art-'+work.slug+'.jpg';photo.alt=work.title+', original painting by Elsie';photo.loading='lazy';canvas.append(photo);
  const card=document.createElement('button');card.type='button';card.className='art-label';card.dataset.corner=work.cardPosition;card.dataset.mobileCorner=work.mobileCardPosition;card.setAttribute('aria-label','About '+work.title);card.setAttribute('aria-haspopup','dialog');
  const logo=document.createElement('img');logo.src='assets/butterflii-logo.png';logo.alt='';logo.setAttribute('aria-hidden','true');
- const artist=document.createElement('span');artist.className='artist';artist.textContent='Elsie';
  const title=document.createElement('strong');title.textContent=work.title;
  const medium=document.createElement('span');medium.className='medium';medium.textContent='Acrylic on canvas';
- const about=document.createElement('span');about.className='about';about.append(document.createTextNode('About this work'));const plus=document.createElement('b');plus.textContent='+';plus.setAttribute('aria-hidden','true');about.append(plus);card.append(logo,artist,title,medium,about);card.onclick=()=>openWork(work.slug);canvas.append(card);display.append(canvas);figure.append(display);
+ const about=document.createElement('span');about.className='about';about.append(document.createTextNode('About this work'));const plus=document.createElement('b');plus.textContent='+';plus.setAttribute('aria-hidden','true');about.append(plus);card.append(logo,title,medium,about);card.onclick=()=>openWork(work.slug);canvas.append(card);display.append(canvas);figure.append(display);
  document.getElementById('gallery-grid').append(figure);
 }
 
