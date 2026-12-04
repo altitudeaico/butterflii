@@ -57,6 +57,9 @@ export const galleryWorks = [
   },
   {
     "slug": "red-sky",
+    "imageSrc": "assets/art-red-sky-prepared.jpg",
+    "cardImageSrc": "assets/art-red-sky-portrait.jpg",
+    "imageFit": "contain",
     "title": "Red Sky",
     "description": "A warm red sky above painted waves.",
     "cardPosition": "bottom-left",
