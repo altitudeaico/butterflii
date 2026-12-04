@@ -74,6 +74,9 @@ export const galleryWorks = [
   },
   {
     "slug": "bubbles",
+    "imageSrc": "assets/art-bubbles-prepared.jpg",
+    "cardImageSrc": "assets/art-bubbles-portrait.jpg",
+    "imageFit": "contain",
     "title": "Bubbles",
     "description": "Violet bubbles against a pale background.",
     "cardPosition": "bottom-left",
