@@ -36,6 +36,11 @@ try{
     const status=page.getByRole('status').filter({hasText:'Step 1 of 6'});assert.equal(await status.isVisible(),true);
     await page.getByLabel('Just exploring',{exact:true}).check();await page.getByRole('button',{name:'Continue',exact:true}).click();await page.getByRole('status').filter({hasText:'Step 2 of 6'}).waitFor();await page.locator('#reference-picker img').evaluateAll(imgs=>Promise.all(imgs.map(i=>{i.loading='eager';return i.decode().catch(()=>{throw Error('Artwork image did not load: '+i.src)})})));
    }
+   if(route==='index.html'||route==='selected-works.html'){
+    const portrait=await page.locator('.gallery-piece:not([data-orientation="landscape"])').evaluateAll(items=>items.map(f=>{const frame=f.querySelector('.gallery-display').getBoundingClientRect(),opening=f.querySelector('.gallery-canvas').getBoundingClientRect();return {w:frame.width,h:frame.height,aspect:opening.width/opening.height}}));
+    for(const p of portrait){assert.ok(Math.abs(p.aspect-.8)<.002,'Portrait openings use 4:5');assert.ok(Math.abs(p.w-portrait[0].w)<1&&Math.abs(p.h-portrait[0].h)<1,'Portrait frames match dimensions');}
+    if(route==='index.html')page.homePortrait=portrait[0];else {assert.ok(Math.abs(portrait[0].w-page.homePortrait.w)<1&&Math.abs(portrait[0].h-page.homePortrait.h)<1,'Home and gallery share portrait dimensions');}
+   }
    for(const card of await page.locator('.art-label').all()){
     if(!await card.isVisible())continue;
     const layout=await card.evaluate(c=>{const t=c.querySelector('strong').getBoundingClientRect(),l=c.querySelector('img').getBoundingClientRect();return {titleBottom:t.bottom,logoTop:l.top,logoWidth:l.width,font:parseFloat(getComputedStyle(c.querySelector('strong')).fontSize)}});
@@ -44,12 +49,19 @@ try{
    await page.screenshot({path:path.join(output,width+'-'+route.replace('.html','')+'.png'),fullPage:false});
    if(route==='selected-works.html'){
     const golden=page.locator('[data-slug="golden-hour"] .art-label');assert.equal(await golden.getAttribute('data-corner'),'bottom-left');assert.equal(await golden.getAttribute('data-mobile-corner'),'bottom-left');
-    const photo=page.locator('[data-slug="golden-hour"] .gallery-photo');assert.equal(await photo.evaluate(i=>getComputedStyle(i).objectFit),'contain');assert.ok((await photo.getAttribute('src')).includes('art-golden-hour-prepared.jpg'));const fitted=await photo.evaluate(i=>{const r=i.getBoundingClientRect();return {opening:r.width/r.height,image:i.naturalWidth/i.naturalHeight}});assert.ok(Math.abs(fitted.opening-fitted.image)<0.003,'Golden Hour frame opening matches image aspect without padding');await photo.evaluate(i=>i.decode());await page.locator('[data-slug="golden-hour"]').screenshot({path:path.join(output,width+'-golden-hour.png')});
+    const photo=page.locator('[data-slug="golden-hour"] .gallery-photo');assert.equal(await photo.evaluate(i=>getComputedStyle(i).objectFit),'contain');assert.ok((await photo.getAttribute('src')).includes('art-golden-hour-portrait.jpg'));const fitted=await photo.evaluate(i=>{const r=i.getBoundingClientRect();return {opening:r.width/r.height,image:i.naturalWidth/i.naturalHeight}});assert.ok(Math.abs(fitted.opening-fitted.image)<0.003,'Golden Hour frame opening matches image aspect without padding');await photo.evaluate(i=>i.decode());await page.locator('[data-slug="golden-hour"]').screenshot({path:path.join(output,width+'-golden-hour.png')});
     await page.getByRole('button',{name:'About Wedding Gift',exact:true}).click();
     await page.locator('#work-image').evaluate(i=>i.decode());assert.equal(await page.locator('#work-title').textContent(),'Wedding Gift');
     await page.getByRole('button',{name:'Watch Wedding Gift: the delivery',exact:true}).click();
     const video=page.locator('#media-dialog video');assert.ok((await video.getAttribute('src')).endsWith('wedding-gift-handover.mp4'));assert.equal(await video.getAttribute('autoplay'),null);
     await page.getByRole('button',{name:'Close media',exact:true}).click();await page.getByRole('button',{name:'Close artwork details',exact:true}).click();
+    const nextPage=page.getByRole('navigation',{name:'Gallery pages',exact:true}).getByRole('button',{name:'Next',exact:true});
+    while(await nextPage.isEnabled()){
+     await nextPage.click();
+     const sizes=await page.locator('.gallery-piece:not([data-orientation="landscape"]) .gallery-display').evaluateAll(items=>items.map(e=>{const r=e.getBoundingClientRect();return {w:r.width,h:r.height}}));
+     for(const size of sizes)assert.ok(Math.abs(size.w-page.homePortrait.w)<1&&Math.abs(size.h-page.homePortrait.h)<1,'Every gallery page uses the same portrait frame dimensions');
+    }
+
    }
 
   }
