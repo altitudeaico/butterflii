@@ -16,6 +16,9 @@ export const galleryWorks = [
 },
   {
     "slug": "lemons",
+    "imageSrc": "assets/art-lemons-prepared.jpg",
+    "cardImageSrc": "assets/art-lemons-portrait.jpg",
+    "imageFit": "contain",
     "title": "Lemons",
     "description": "Yellow lemons and dark green leaves against lilac and white stripes.",
     "cardPosition": "bottom-left",
