@@ -45,6 +45,9 @@ export const galleryWorks = [
   },
   {
     "slug": "sunset",
+    "imageSrc": "assets/art-sunset-prepared.jpg",
+    "cardImageSrc": "assets/art-sunset-portrait.jpg",
+    "imageFit": "contain",
     "title": "Sunset",
     "description": "Palm trees against a pink and gold horizon.",
     "cardPosition": "top-left",
