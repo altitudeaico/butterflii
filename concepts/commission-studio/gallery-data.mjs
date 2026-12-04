@@ -28,6 +28,9 @@ export const galleryWorks = [
   },
   {
     "slug": "giraffe",
+    "imageSrc": "assets/art-giraffe-prepared.jpg",
+    "cardImageSrc": "assets/art-giraffe-portrait.jpg",
+    "imageFit": "contain",
     "title": "Giraffe",
     "description": "A giraffe set against a colourful evening sky.",
     "cardPosition": "bottom-right",
