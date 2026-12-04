@@ -16,6 +16,7 @@ jobs:
           node-version: '24'
       - run: node --test concepts/commission-studio/*.test.mjs operations/emails/commission-emails.test.mjs supabase/functions/butterflii-commission-sync-preview/ghl-sync.test.mjs
       - run: node scripts/build-concept.cjs
+      - run: node --test tests/studio-release.test.cjs
 
   catalogue:
     runs-on: ubuntu-latest

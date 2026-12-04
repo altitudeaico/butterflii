@@ -74,3 +74,13 @@ Validation: all 29 concept, email and adapter tests pass, including note failure
 ## Merge preparation
 
 The default `wrangler.jsonc` now preserves main’s existing storefront entrypoint, public build and staging bindings. Experimental deployment uses the explicit `wrangler.concept.jsonc` configuration instead (`wrangler deploy --config wrangler.concept.jsonc`); merging this source does not activate the commission concept on the production storefront. Existing hosted concept deployments remain separate. Static and browser catalogue checks now assert the approved zero-merchandise policy. Commission concept, email and CRM adapter tests run in CI.
+
+## Public studio release, 4 December 2026
+
+The owner authorised publishing the new studio to butterfliiartstudio.com. GitHub Pages uses the explicit `scripts/build-studio-release.cjs` build, preserving the existing HQ assembly. This removes concept directions and internal email preview pages, redirects the old gallery/shop/contact paths, and replaces preview-only form wording. It does not expose checkout or collect a payment.
+
+Public form endpoint `butterflii-commission-intake` accepts only the exact HTTPS apex and www origins. It uses the same validated, rate-limited, idempotent private persistence boundary and service-only dispatcher. Deploy its index.ts alongside copies of the shared enquiry-contract.mjs and gallery-data.mjs. The server sets intakeMode=live itself after validation; the browser cannot select this marker. Existing preview rows remain labelled preview. Live CRM names omit PREVIEW and use source Butterflii Art Studio website. Live notification marker is `live-ready`, distinct from the preview marker `ready`.
+
+Private tables and upload bucket retain their original `_preview` names for compatibility. They now also contain live enquiries: do not treat these tables as disposable test data or clear them. Existing preview endpoint remains unchanged.
+
+Before notification activation use the exact live-ready marker filter, update installed email links to the main domain, and verify a parent-owned live form submission and its opportunity context. Payment, proposal and fulfilment emails remain subject to their existing parent-review requirements.
