@@ -26,3 +26,22 @@ const enquiry=path.join(out,'assets/enquiry.mjs');fs.writeFileSync(enquiry,fs.re
 const redirects={'gallery.html':'selected-works.html','shop.html':'selected-works.html','artwork.html':'selected-works.html','commissions.html':'commission-enquiry.html','contact.html':'commission-enquiry.html'};
 for(const [from,to] of Object.entries(redirects))fs.writeFileSync(path.join(out,from),'<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta http-equiv="refresh" content="0;url='+to+'"><title>Butterflii Art Studio</title></head><body><a href="'+to+'">Continue to Butterflii Art Studio</a></body></html>');
 console.log('Built commission studio release: live enquiry endpoint; no checkout or internal email previews.');
+
+(async()=>{
+ const {galleryWorks}=await import('../concepts/commission-studio/gallery-data.mjs');
+ const {publishedMedia}=await import('../concepts/commission-studio/studio-content.mjs');
+ const origin='https://butterfliiartstudio.com';
+ const escape=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ function page(kind,id,title,description,image,target){
+  if(!/^[a-z0-9-]+$/.test(id))throw Error('Invalid share ID: '+id);
+  if(!image||!fs.existsSync(path.join(out,image)))throw Error('Missing share image: '+image);
+  const name='share-'+kind+'-'+id+'.html',url=origin+'/'+name,img=new URL(image,origin+'/').href;
+  const meta=(key,value,attr='property')=>'<meta '+attr+'="'+key+'" content="'+escape(value)+'">';
+  const heading=title+' | Butterflii Art Studio';
+  const tags=[meta('og:type','website'),meta('og:site_name','Butterflii Art Studio'),meta('og:title',heading),meta('og:description',description),meta('og:url',url),meta('og:image',img),meta('og:image:alt',title),meta('twitter:card','summary_large_image','name'),meta('twitter:title',heading,'name'),meta('twitter:description',description,'name'),meta('twitter:image',img,'name')].join('');
+  fs.writeFileSync(path.join(out,name),'<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+escape(heading)+'</title>'+tags+'<meta http-equiv="refresh" content="0;url='+escape(target)+'"></head><body><a href="'+escape(target)+'">View '+escape(title)+' at Butterflii Art Studio</a></body></html>');
+ }
+ for(const w of galleryWorks)page('work',w.slug,w.title,w.description,w.imageSrc||'assets/art-'+w.slug+'.jpg','selected-works.html?work='+encodeURIComponent(w.slug));
+ for(const m of publishedMedia()){const slug=m.artworkSlugs[0];page('media',m.id,m.title,m.caption,m.poster||m.src,(slug?'selected-works.html?work='+encodeURIComponent(slug)+'&':'elsie.html?')+'media='+encodeURIComponent(m.id))}
+ console.log('Generated individual artwork and media social preview pages.');
+})().catch(e=>{console.error(e);process.exitCode=1});

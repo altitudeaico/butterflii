@@ -1,4 +1,4 @@
-import {renderWorkMedia,openLinkedMedia,closeLinkedMedia,copyDetailLink,detailUrl} from './media.mjs?v=golden-hour';
+import {renderWorkMedia,openLinkedMedia,closeLinkedMedia,createShareControl,detailUrl} from './media.mjs?v=golden-hour';
 import {galleryWorks,paginate,pageForAnchor} from './gallery-data.mjs?v=golden-hour';
 const fullGallery=document.body.dataset.view==='gallery';
 const media=matchMedia('(max-width:700px)');let pageSize=media.matches?3:6;let currentPage=Number(new URLSearchParams(location.search).get('page'))||1;let currentSlug='';
@@ -44,5 +44,5 @@ document.getElementById('close-work').onclick=()=>workDialog.close();workDialog.
 
 const linkedWork=new URLSearchParams(location.search).get('work');if(linkedWork&&workBySlug[linkedWork])openWork(linkedWork,false);
 openLinkedMedia();
-const copy=document.createElement('button');copy.type='button';copy.className='detail-share';copy.textContent='Copy link';copy.onclick=()=>copyDetailLink(copy);workDialog.querySelector('.detail-copy').append(copy);
+workDialog.querySelector('.detail-copy').append(createShareControl(()=>{const w=workBySlug[currentSlug];return {work:w.slug,title:w.title,image:w.imageSrc||'assets/art-'+w.slug+'.jpg'}}));
 const related=document.getElementById('work-media');workDialog.querySelector('.detail-copy').append(related);
