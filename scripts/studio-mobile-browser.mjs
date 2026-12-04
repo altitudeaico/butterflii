@@ -47,7 +47,7 @@ try{
 
   }
   if(phone){
-   await page.goto(origin+'/');await page.getByRole('button',{name:'Open menu',exact:true}).click();await page.getByRole('navigation',{name:'Mobile navigation',exact:true}).getByRole('link',{name:'Selected works',exact:true}).click();await page.waitForURL('**/selected-works.html');assert.equal(await page.getByRole('dialog',{name:'Studio menu'}).isVisible(),false);
+   await page.goto(origin+'/');await page.getByRole('button',{name:'Open menu',exact:true}).click();await page.getByRole('navigation',{name:'Mobile navigation',exact:true}).getByRole('link',{name:'Selected works',exact:true}).click();await page.waitForURL(url=>url.pathname==='/selected-works.html');assert.ok(new URL(page.url()).searchParams.has('v'),'Gallery navigation requests the current release');assert.equal(await page.getByRole('button',{name:'About Wedding Gift',exact:true}).isVisible(),true);assert.equal(await page.getByRole('dialog',{name:'Studio menu'}).isVisible(),false);
    await page.getByRole('button',{name:'Open menu',exact:true}).click();await page.setViewportSize({width:1024,height:768});await page.getByRole('dialog',{name:'Studio menu'}).waitFor({state:'hidden'});assert.equal(await page.getByRole('dialog',{name:'Studio menu'}).isVisible(),false);assert.equal(await page.locator('header > nav').isVisible(),true);
   }
   assert.deepEqual(errors,[]);await context.close();console.log('Studio layout and navigation passed at '+width+'px');

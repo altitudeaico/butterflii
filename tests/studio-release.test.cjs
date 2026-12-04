@@ -4,6 +4,8 @@ test('public studio release has a live intake, no checkout and no internal draft
  for(const p of ['directions.html','illustrated.html','email-preview.html','email-previews'])assert.equal(fs.existsSync(path.join(out,p)),false,p);
  for(const page of ['index.html','selected-works.html','elsie.html','commission-enquiry.html']){
   const pageHtml=fs.readFileSync(path.join(out,page),'utf8'),prefix=pageHtml.slice(0,4096);
+  assert.doesNotMatch(pageHtml,/href="selected-works\.html"/,'Internal gallery links must bypass stale cached gallery HTML');
+  assert.match(pageHtml,/href="selected-works\.html\?v=[a-f0-9]{12}"/);
   assert.match(prefix,/<meta property="og:image" content="https:\/\/butterfliiartstudio\.com\/assets\/butterflii-social-[a-f0-9]{12}\.jpg">/,'Sharing image must appear in the first 4KB');
   assert.ok(pageHtml.indexOf('property="og:image"')<pageHtml.indexOf('<style>'),'Sharing tags precede inline CSS');
   assert.equal((pageHtml.match(/property="og:image" /g)||[]).length,1,'Exactly one sharing image');
