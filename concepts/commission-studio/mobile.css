@@ -86,3 +86,9 @@
 }
 
 .art-label .about,.feature-canvas .art-label .about{padding-top:5px!important}
+
+/* Full-width title, followed by a compact View row with its butterfly. */
+.art-label,.feature-canvas .art-label{grid-template-columns:minmax(0,1fr)!important;column-gap:0}
+.art-label strong,.feature-canvas .art-label strong{grid-column:1/-1}
+.art-label .about,.feature-canvas .art-label .about{display:flex;align-items:center;justify-content:flex-start;gap:5px!important;padding-top:4px!important}
+.art-label .about img,.feature-canvas .art-label .about img{flex:0 0 auto;align-self:center;margin:0!important}
