@@ -30,7 +30,7 @@ try{
    }else assert.equal(await page.locator('header > nav').isVisible(),true);
    if(route==='index.html'){
     await page.locator('#room-scene.is-ready').waitFor();await page.locator('#room-backdrop').evaluate(i=>i.decode());
-    if(phone){const title=await page.locator('.room-title').boundingBox(),header=await page.locator('header').boundingBox();assert.ok(title.y>header.y+header.height,'hero text clears header');const controls=await page.locator('.feature-controls').boundingBox();assert.ok(title.y>=controls.y+controls.height+12,'hero text clears artwork controls');}
+    if(phone){const title=await page.locator('.room-title').boundingBox(),header=await page.locator('header').boundingBox();assert.ok(title.y>header.y+header.height,'hero text clears header');for(const control of await page.locator('.feature-controls button').all()){const bounds=await control.boundingBox();assert.ok(bounds&&title.y>=bounds.y+bounds.height+12,'hero text clears artwork controls');}}
    }
    if(route==='commission-enquiry.html'&&phone){
     const status=page.getByRole('status').filter({hasText:'Step 1 of 6'});assert.equal(await status.isVisible(),true);
