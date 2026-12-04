@@ -40,6 +40,9 @@ export const galleryWorks = [
   },
   {
     "slug": "turtle-in-the-sea",
+    "imageSrc": "assets/art-turtle-in-the-sea-prepared.jpg",
+    "cardImageSrc": "assets/art-turtle-in-the-sea-portrait.jpg",
+    "imageFit": "contain",
     "title": "Turtle in the sea",
     "description": "A sea turtle moving through blue water.",
     "cardPosition": "top-left",
