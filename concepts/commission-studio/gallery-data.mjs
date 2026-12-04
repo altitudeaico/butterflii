@@ -3,11 +3,13 @@ export const galleryWorks = [
 {
   "id": "24cf849e-ea4d-457e-ad33-c34d21bc3032",
   "slug": "golden-hour",
+  "imageSrc": "assets/art-golden-hour-prepared.jpg",
+  "imageFit": "contain",
   "title": "Golden Hour",
   "titleIsWorking": true,
   "description": "A figure in white carrying a pot beneath a wide golden sun, with trees silhouetted against an orange and yellow sky.",
-  "cardPosition": "top-left",
-  "mobileCardPosition": "top-left"
+  "cardPosition": "bottom-left",
+  "mobileCardPosition": "bottom-left"
 },
   {
     "slug": "lemons",
