@@ -39,7 +39,7 @@ try{
    await page.screenshot({path:path.join(output,width+'-'+route.replace('.html','')+'.png'),fullPage:false});
    if(route==='selected-works.html'){
     const golden=page.locator('[data-slug="golden-hour"] .art-label');assert.equal(await golden.getAttribute('data-corner'),'bottom-left');assert.equal(await golden.getAttribute('data-mobile-corner'),'bottom-left');
-    const photo=page.locator('[data-slug="golden-hour"] .gallery-photo');assert.equal(await photo.evaluate(i=>getComputedStyle(i).objectFit),'contain');assert.ok((await photo.getAttribute('src')).includes('art-golden-hour-prepared.jpg'));await photo.evaluate(i=>i.decode());await page.locator('[data-slug="golden-hour"]').screenshot({path:path.join(output,width+'-golden-hour.png')});
+    const photo=page.locator('[data-slug="golden-hour"] .gallery-photo');assert.equal(await photo.evaluate(i=>getComputedStyle(i).objectFit),'contain');assert.ok((await photo.getAttribute('src')).includes('art-golden-hour-prepared.jpg'));const fitted=await photo.evaluate(i=>{const r=i.getBoundingClientRect();return {opening:r.width/r.height,image:i.naturalWidth/i.naturalHeight}});assert.ok(Math.abs(fitted.opening-fitted.image)<0.003,'Golden Hour frame opening matches image aspect without padding');await photo.evaluate(i=>i.decode());await page.locator('[data-slug="golden-hour"]').screenshot({path:path.join(output,width+'-golden-hour.png')});
     await page.getByRole('button',{name:'About Wedding Gift',exact:true}).click();
     await page.locator('#work-image').evaluate(i=>i.decode());assert.equal(await page.locator('#work-title').textContent(),'Wedding Gift');
     await page.getByRole('button',{name:'Watch Wedding Gift: the delivery',exact:true}).click();
