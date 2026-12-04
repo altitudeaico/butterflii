@@ -6,10 +6,14 @@ const socialSource=path.join(__dirname,'../concepts/commission-studio/assets/but
 const socialVersion=require('node:crypto').createHash('sha256').update(fs.readFileSync(socialSource)).digest('hex').slice(0,12);
 const socialImage='butterflii-social-'+socialVersion+'.jpg';
 fs.copyFileSync(socialSource,path.join(out,'assets',socialImage));
+const moduleFiles=fs.readdirSync(path.join(out,'assets')).filter(p=>p.endsWith('.mjs')).sort();
+const moduleVersion=require('node:crypto').createHash('sha256').update(moduleFiles.map(p=>fs.readFileSync(path.join(out,'assets',p),'utf8')).join('')).digest('hex').slice(0,12);
+for(const file of moduleFiles){const target=path.join(out,'assets',file);fs.writeFileSync(target,fs.readFileSync(target,'utf8').replace(/(\.\/[\w-]+\.mjs)(?:\?[^'"]*)?/g,'$1?v='+moduleVersion));}
 for(const p of ['directions.html','illustrated.html','email-preview.html','email-previews'])fs.rmSync(path.join(out,p),{recursive:true,force:true});
 for(const p of fs.readdirSync(out).filter(p=>p.endsWith('.html'))){
  let html=fs.readFileSync(path.join(out,p),'utf8').replaceAll('href="directions.html"','href="index.html"').replaceAll('https://brand-commission-studio-concepts-butterflii.olatoyefirm.workers.dev','https://butterfliiartstudio.com');
  if(p==='commission-enquiry.html')html=html.replace('Preview enquiries are saved for testing. No payment is taken or confirmation email sent.','No payment is due when you enquire. We’ll review your idea and reply with the next steps.').replace('Your preview enquiry has been saved.','Your enquiry has been received.').replace('No payment has been taken and no confirmation email has been sent from this preview.','No payment has been taken. We’ll review your idea and get back to you with the next steps.');
+ html=html.replace(/assets\/([\w-]+\.mjs)(?:\?[^"<>]*)?/g,'assets/$1?v='+moduleVersion);
  for(const asset of ['gallery.mjs','mobile.css']){const version=require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(out,'assets',asset))).digest('hex').slice(0,12);html=html.replace(new RegExp('assets/'+asset.replace('.','\\.')+'(?:\\?[^\"<>]*)?','g'),'assets/'+asset+'?v='+version);}
  const title=html.match(/<title>(.*?)<\/title>/)?.[1]||'Butterflii Art Studio';
  const description='Original paintings by Elsie. Explore the studio, discover her work and enquire about a private commission.';

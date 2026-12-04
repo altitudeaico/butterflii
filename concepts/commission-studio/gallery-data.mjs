@@ -1,4 +1,5 @@
 export const galleryWorks = [
+ {id:'8870a6a1-ba33-4b0f-870d-ef2494b4cd90',slug:'wedding-gift',title:'Wedding Gift',titleIsWorking:true,description:'An original painting by Elsie, created as a wedding gift. Soft green and gold abstract shapes, scattered white marks and visible painted texture.',orientation:'landscape',imageFit:'contain',cardPosition:'bottom-left',mobileCardPosition:'bottom-left'},
 {
   "id": "24cf849e-ea4d-457e-ad33-c34d21bc3032",
   "slug": "golden-hour",
