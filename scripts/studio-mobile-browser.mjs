@@ -1,0 +1,47 @@
+import {createServer} from 'node:http';
+import {readFile,stat,mkdir} from 'node:fs/promises';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
+const root=process.cwd(),out=path.join(root,'dist-public');
+execFileSync(process.execPath,['scripts/build-studio-release.cjs'],{cwd:root});
+const mime={'.html':'text/html','.mjs':'text/javascript','.js':'text/javascript','.css':'text/css','.jpg':'image/jpeg','.png':'image/png','.mp4':'video/mp4'};
+const server=createServer(async(req,res)=>{try{const url=new URL(req.url,'http://local');let file=path.resolve(out,'.'+decodeURIComponent(url.pathname));if(!file.startsWith(out+path.sep)&&file!==out)throw Error('path');if((await stat(file)).isDirectory())file=path.join(file,'index.html');const body=await readFile(file);res.writeHead(200,{'Content-Type':mime[path.extname(file)]||'application/octet-stream'});res.end(body);}catch{res.writeHead(404);res.end('Not found');}});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
+const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.CHROMIUM_EXECUTABLE_PATH}:{}),args:['--no-sandbox','--disable-dev-shm-usage','--no-zygote']});
+const output=process.env.MOBILE_SCREENSHOTS||'test-output/studio-mobile';await mkdir(output,{recursive:true});
+try{
+ for(const width of [320,360,390,430,768,1440]){
+  const phone=width<=760,context=await browser.newContext({viewport:{width,height:844},isMobile:phone,hasTouch:phone,reducedMotion:'reduce'});const page=await context.newPage(),errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.route('**/functions/v1/**',route=>route.abort());
+  for(const route of ['index.html','selected-works.html','elsie.html','commission-enquiry.html']){
+   await page.goto(origin+'/'+route);await page.locator('html.mobile-nav-ready').waitFor();
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),route+' overflow '+width);
+   const toggle=page.getByRole('button',{name:'Open menu',exact:true});
+   assert.equal(await toggle.isVisible(),phone);
+   if(phone){
+    assert.ok((await toggle.boundingBox()).height>=44);await toggle.click();const menu=page.getByRole('dialog',{name:'Studio menu'});await menu.waitFor();
+    assert.equal(await toggle.getAttribute('aria-expanded'),'true');assert.equal(await page.evaluate(()=>document.querySelector('#studio-mobile-menu').matches(':modal')),true);
+    for(const link of await menu.getByRole('link').all())assert.ok((await link.boundingBox()).height>=44);
+    await page.screenshot({path:path.join(output,width+'-'+route.replace('.html','')+'-menu.png')});
+    await page.keyboard.press('Escape');await page.waitForFunction(()=>document.querySelector('.mobile-menu-toggle').getAttribute('aria-expanded')==='false');assert.equal(await menu.isVisible(),false);assert.equal(await toggle.getAttribute('aria-expanded'),'false');assert.equal(await toggle.evaluate(e=>e===document.activeElement),true);
+   }else assert.equal(await page.locator('header > nav').isVisible(),true);
+   if(route==='index.html'){
+    await page.locator('#room-scene.is-ready').waitFor();await page.locator('#room-backdrop').evaluate(i=>i.decode());
+    if(phone){const title=await page.locator('.room-title').boundingBox(),header=await page.locator('header').boundingBox();assert.ok(title.y>header.y+header.height,'hero text clears header');const controls=await page.locator('.feature-controls').boundingBox();assert.ok(title.y>=controls.y+controls.height+12,'hero text clears artwork controls');}
+   }
+   if(route==='commission-enquiry.html'&&phone){
+    const status=page.getByRole('status').filter({hasText:'Step 1 of 6'});assert.equal(await status.isVisible(),true);
+    await page.getByLabel('Just exploring',{exact:true}).check();await page.getByRole('button',{name:'Continue',exact:true}).click();await page.getByRole('status').filter({hasText:'Step 2 of 6'}).waitFor();await page.locator('#reference-picker img').evaluateAll(imgs=>Promise.all(imgs.map(i=>{i.loading='eager';return i.decode().catch(()=>{throw Error('Artwork image did not load: '+i.src)})})));
+   }
+   await page.screenshot({path:path.join(output,width+'-'+route.replace('.html','')+'.png'),fullPage:false});
+  }
+  if(phone){
+   await page.goto(origin+'/');await page.getByRole('button',{name:'Open menu',exact:true}).click();await page.getByRole('navigation',{name:'Mobile navigation',exact:true}).getByRole('link',{name:'Selected works',exact:true}).click();await page.waitForURL('**/selected-works.html');assert.equal(await page.getByRole('dialog',{name:'Studio menu'}).isVisible(),false);
+   await page.getByRole('button',{name:'Open menu',exact:true}).click();await page.setViewportSize({width:1024,height:768});await page.getByRole('dialog',{name:'Studio menu'}).waitFor({state:'hidden'});assert.equal(await page.getByRole('dialog',{name:'Studio menu'}).isVisible(),false);assert.equal(await page.locator('header > nav').isVisible(),true);
+  }
+  assert.deepEqual(errors,[]);await context.close();console.log('Studio layout and navigation passed at '+width+'px');
+ }
+}finally{await browser.close();await new Promise(r=>server.close(r));}
