@@ -48,3 +48,18 @@
 #media-dialog .detail-copy .media-primary:hover{background:#593555;color:#fff0d7}
 #media-dialog .media-navigation button:disabled{opacity:.35;cursor:default}
 @media(max-width:760px){#media-dialog{width:calc(100% - 16px)!important;max-width:calc(100% - 16px)!important;padding:18px!important;border-width:1px;max-height:96dvh!important}#media-dialog .media-view{display:grid!important;grid-template-columns:minmax(0,1fr);gap:24px}#media-dialog .detail-top{margin-bottom:18px}#media-dialog .detail-art{padding-top:48px}#media-dialog .detail-frame img,#media-dialog .detail-frame video{max-height:48dvh}#media-dialog h2{font-size:44px}#media-dialog .detail-copy{padding:0}#media-dialog .detail-text{font-size:16px}#media-dialog .media-navigation button{font-size:12px;padding:8px 0!important}#media-dialog .media-navigation{margin-top:20px}}
+
+/* Compact detail discovery and sharing */
+#work-dialog .detail-copy .work-media{margin-top:18px;padding-top:12px;border-top:1px solid #b59c7c;grid-column:auto}
+#work-dialog .detail-copy .work-media h3,#media-dialog .detail-related h3{font:15px Georgia,serif;margin:0 0 9px;color:#705b41}
+#work-dialog .detail-copy .work-media .media-grid,.detail-thumbnails{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px;max-width:360px}
+#work-dialog .detail-copy .work-media .media-card figcaption{display:none}
+#work-dialog .detail-copy .work-media .media-card button:after{content:none}
+#work-dialog .detail-copy .work-media .media-card[data-media-type=video] button:after{content:'▶';bottom:4px;right:4px;padding:3px 6px}
+#work-dialog .detail-copy .work-media .media-thumb{aspect-ratio:1}
+#media-dialog .detail-thumbnail{position:relative;padding:3px;margin:0;border:1px solid #b89a62;background:#e3d3bb;min-width:0;aspect-ratio:1;overflow:hidden}
+#media-dialog .detail-thumbnail img{width:100%;height:100%;object-fit:cover}
+#media-dialog .detail-thumbnail[aria-pressed=true]{outline:2px solid #38243e;outline-offset:2px}
+.thumb-play{position:absolute;bottom:5px;right:5px;background:#38243e;color:#fff;padding:3px 6px;font-size:12px}
+#media-dialog .detail-related{margin-top:16px}
+#work-dialog .detail-share,#media-dialog .detail-share{display:inline-block;background:transparent;color:#51354e;border:0;border-bottom:1px solid #987c58;padding:6px 0;margin:8px 0;font:14px Georgia,serif;cursor:pointer}
