@@ -11,7 +11,7 @@ export const studioMedia=[
  {id:'golden-hour-handover',type:'video',src:'assets/golden-hour-handover.mp4',poster:'assets/golden-hour-handover.png',alt:'Elsie delivering Golden Hour',title:'Golden Hour: delivered in the rain',caption:'Elsie delivering the painting to its owner. Golden Hour is a working title.',category:'handover',artworkSlugs:['golden-hour'],published:true,featured:true,durationSeconds:17.733},
  {id:'elsie-portrait-1',type:'image',src:'assets/elsie-1.jpg',alt:'Elsie, the artist behind Butterflii',title:'Meet Elsie',caption:'Elsie, the artist behind Butterflii Art Studio.',category:'artist',artworkSlugs:[],published:true,featured:true},
  {id:'elsie-portrait-2',type:'image',src:'assets/elsie-2.jpg',alt:'Elsie smiling',title:'Elsie',caption:'A portrait of Elsie.',category:'artist',artworkSlugs:[],published:true},
- ...galleryWorks.map((work,i)=>({id:'photo-'+work.slug,type:'image',src:'assets/art-'+work.slug+'.jpg',alt:work.title+', original artwork photograph',title:work.title,caption:work.description+' Original artwork photograph.',category:'artwork',artworkSlugs:[work.slug],published:true,featured:i<2}))
+ ...galleryWorks.map((work,i)=>({id:'photo-'+work.slug,type:'image',src:work.imageSrc||'assets/art-'+work.slug+'.jpg',alt:work.title+', original artwork photograph',title:work.title,caption:work.description+' Original artwork photograph.',category:'artwork',artworkSlugs:[work.slug],published:true,featured:i<2}))
 ];
 export function publishedMedia(items=studioMedia){return items.filter(item=>item.published===true)}
 export function mediaForWork(slug,items=studioMedia){return publishedMedia(items).filter(item=>item.artworkSlugs.includes(slug))}
