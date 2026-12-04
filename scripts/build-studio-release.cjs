@@ -2,7 +2,10 @@
 const fs=require('node:fs'),path=require('node:path');
 require('./build-concept.cjs');
 const out=path.resolve(__dirname,'../dist-public');
-fs.copyFileSync(path.join(__dirname,'../concepts/commission-studio/assets/butterflii-social.jpg'),path.join(out,'assets/butterflii-social.jpg'));
+const socialSource=path.join(__dirname,'../concepts/commission-studio/assets/butterflii-social.jpg');
+const socialVersion=require('node:crypto').createHash('sha256').update(fs.readFileSync(socialSource)).digest('hex').slice(0,12);
+const socialImage='butterflii-social-'+socialVersion+'.jpg';
+fs.copyFileSync(socialSource,path.join(out,'assets',socialImage));
 for(const p of ['directions.html','illustrated.html','email-preview.html','email-previews'])fs.rmSync(path.join(out,p),{recursive:true,force:true});
 for(const p of fs.readdirSync(out).filter(p=>p.endsWith('.html'))){
  let html=fs.readFileSync(path.join(out,p),'utf8').replaceAll('href="directions.html"','href="index.html"').replaceAll('https://brand-commission-studio-concepts-butterflii.olatoyefirm.workers.dev','https://butterfliiartstudio.com');
@@ -10,8 +13,8 @@ for(const p of fs.readdirSync(out).filter(p=>p.endsWith('.html'))){
  for(const asset of ['gallery.mjs','mobile.css']){const version=require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(out,'assets',asset))).digest('hex').slice(0,12);html=html.replace(new RegExp('assets/'+asset.replace('.','\\.')+'(?:\\?[^\"<>]*)?','g'),'assets/'+asset+'?v='+version);}
  const title=html.match(/<title>(.*?)<\/title>/)?.[1]||'Butterflii Art Studio';
  const description='Original paintings by Elsie. Explore the studio, discover her work and enquire about a private commission.';
- const image='https://butterfliiartstudio.com/assets/butterflii-social.jpg';
- html=html.replace('</head>',`<meta property="og:type" content="website"><meta property="og:site_name" content="Butterflii Art Studio"><meta property="og:title" content="${title}"><meta property="og:description" content="${description}"><meta property="og:url" content="https://butterfliiartstudio.com/${p==='index.html'?'':p}"><meta property="og:image" content="${image}"><meta property="og:image:secure_url" content="${image}"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1536"><meta property="og:image:height" content="804"><meta property="og:image:alt" content="Butterflii Art Studio by Elsie, with a purple butterfly in an illuminated gold frame"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${title}"><meta name="twitter:description" content="${description}"><meta name="twitter:image" content="${image}"><meta name="twitter:image:alt" content="Butterflii Art Studio by Elsie, with a purple butterfly in an illuminated gold frame"></head>`);
+ const image='https://butterfliiartstudio.com/assets/'+socialImage;
+ html=html.replace('<meta charset="utf-8">',`<meta charset="utf-8"><meta property="og:type" content="website"><meta property="og:site_name" content="Butterflii Art Studio"><meta property="og:title" content="${title}"><meta property="og:description" content="${description}"><meta property="og:url" content="https://butterfliiartstudio.com/${p==='index.html'?'':p}"><meta property="og:image" content="${image}"><meta property="og:image:secure_url" content="${image}"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1536"><meta property="og:image:height" content="804"><meta property="og:image:alt" content="Butterflii Art Studio by Elsie, with a purple butterfly in an illuminated gold frame"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${title}"><meta name="twitter:description" content="${description}"><meta name="twitter:image" content="${image}"><meta name="twitter:image:alt" content="Butterflii Art Studio by Elsie, with a purple butterfly in an illuminated gold frame">`);
  fs.writeFileSync(path.join(out,p),html);
 }
 const enquiry=path.join(out,'assets/enquiry.mjs');fs.writeFileSync(enquiry,fs.readFileSync(enquiry,'utf8').replace('/functions/v1/butterflii-commission-preview','/functions/v1/butterflii-commission-intake'));
