@@ -71,3 +71,16 @@
 }
 
 .gallery-piece[data-orientation=landscape] .gallery-display{aspect-ratio:1402/1122}
+
+/* Give the butterfly its own column, separate from the artwork title. */
+.art-label,.feature-canvas .art-label{display:grid!important;grid-template-columns:minmax(0,1fr) 14px;column-gap:7px;row-gap:2px}
+.art-label img,.feature-canvas .art-label img{position:static!important;grid-column:2;grid-row:1;align-self:start;width:14px!important;height:16px!important;margin:1px 0 0!important}
+.art-label strong,.feature-canvas .art-label strong,.gallery-page .art-label strong{grid-column:1;grid-row:1;min-width:0;font-size:18px!important;line-height:1.2!important;padding:0!important;overflow-wrap:normal}
+.art-label .artist{grid-column:1/-1;grid-row:1}
+.art-label:has(.artist) strong,.art-label:has(.artist) img{grid-row:2}
+.art-label .medium,.art-label .about{grid-column:1/-1}
+@media(max-width:760px){
+ .art-label,.feature-canvas .art-label{grid-template-columns:minmax(0,1fr) 12px;column-gap:5px;row-gap:2px}
+ .art-label img,.feature-canvas .art-label img{width:12px!important;height:14px!important}
+ .art-label strong,.feature-canvas .art-label strong,.gallery-page .art-label strong{font-size:14px!important;line-height:1.2!important;padding:0!important}
+}
