@@ -92,3 +92,8 @@
 .art-label strong,.feature-canvas .art-label strong{grid-column:1/-1}
 .art-label .about,.feature-canvas .art-label .about{display:flex;align-items:center;justify-content:flex-start;gap:5px!important;padding-top:4px!important}
 .art-label .about img,.feature-canvas .art-label .about img{flex:0 0 auto;align-self:center;margin:0!important}
+
+/* One portrait opening and one responsive grid on home and gallery. */
+.gallery-piece:not([data-orientation=landscape]) .gallery-display{aspect-ratio:218/289}
+.gallery-grid{align-items:start;gap:24px}
+@media(min-width:1200px){.gallery-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
