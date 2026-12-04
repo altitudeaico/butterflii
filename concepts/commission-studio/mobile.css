@@ -97,3 +97,6 @@
 .gallery-piece:not([data-orientation=landscape]) .gallery-display{aspect-ratio:218/289}
 .gallery-grid{align-items:start;gap:24px}
 @media(min-width:1200px){.gallery-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+.art-label strong,.feature-canvas .art-label strong,.gallery-page .art-label strong{font-size:16px!important}
+@media(max-width:760px){.art-label strong,.feature-canvas .art-label strong,.gallery-page .art-label strong{font-size:12px!important}}

@@ -9,8 +9,8 @@ export const galleryWorks = [
   "title": "Golden Hour",
   "titleIsWorking": true,
   "description": "A figure in white carrying a pot beneath a wide golden sun, with trees silhouetted against an orange and yellow sky.",
-  "cardPosition": "bottom-left",
-  "mobileCardPosition": "bottom-left"
+  "cardPosition": "top-right",
+  "mobileCardPosition": "top-right"
 },
   {
     "slug": "lemons",

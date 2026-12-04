@@ -8,4 +8,4 @@ Wedding Gift remains landscape. Its separate frame proportions are intentional.
 
 Golden Hour uses art-golden-hour-portrait.jpg for the card, trimmed slightly at the top to preserve its lower-right signature. Its detail view and related photograph retain art-golden-hour-prepared.jpg.
 
-Artwork card labels contain the title, followed by View and the butterfly. Keep the original per-artwork corner positions, with Golden Hour lower left.
+Artwork card labels contain the title, followed by View and the butterfly. Keep the original per-artwork corner positions, with Golden Hour upper right.
