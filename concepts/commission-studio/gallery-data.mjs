@@ -23,6 +23,9 @@ export const galleryWorks = [
   },
   {
     "slug": "purple-abstract",
+    "imageSrc": "assets/art-purple-abstract-prepared.jpg",
+    "cardImageSrc": "assets/art-purple-abstract-portrait.jpg",
+    "imageFit": "contain",
     "title": "Purple abstract",
     "description": "Purple waves beneath a pink and gold sky.",
     "cardPosition": "bottom-left",
