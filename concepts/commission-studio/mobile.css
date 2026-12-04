@@ -59,3 +59,13 @@
  .artist-section{padding:42px 24px!important;gap:28px!important}.artist-section h2{font-size:36px!important}.artist-section p{font-size:16px!important;line-height:1.75!important}
  .studio-journal{padding:42px 24px!important}.journal-heading{margin-bottom:24px!important}.journal-heading h2{font-size:35px!important}.journal-heading p{font-size:15px!important;line-height:1.7!important;margin-top:14px!important}
 }
+
+@media(max-width:760px){
+ .art-label,.feature-canvas .art-label{width:clamp(90px,48%,112px)!important;min-width:0!important;max-width:65%!important;min-height:44px;padding:8px!important}
+ .art-label:before{inset:3px}
+ .art-label img{width:18px!important;height:21px!important;right:6px!important;top:7px!important}
+ .art-label strong,.gallery-page .art-label strong{font-size:16px!important;line-height:1.15!important;padding:0 18px 4px 0!important;overflow-wrap:normal}
+ .art-label .medium,.feature-canvas .art-label .medium{font-size:10px!important;line-height:1.25!important}
+ .art-label .about,.feature-canvas .art-label .about{font-size:11px!important;line-height:1.2!important;padding-top:7px!important;gap:5px!important}
+ .art-label .about b{font-size:15px!important}
+}
