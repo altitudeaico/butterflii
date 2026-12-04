@@ -4,6 +4,7 @@ export const galleryWorks = [
   "id": "24cf849e-ea4d-457e-ad33-c34d21bc3032",
   "slug": "golden-hour",
   "imageSrc": "assets/art-golden-hour-prepared.jpg",
+  "imageAspect": 1000 / 1290,
   "imageFit": "contain",
   "title": "Golden Hour",
   "titleIsWorking": true,

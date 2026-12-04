@@ -14,7 +14,7 @@ function renderGallery(focus=false){
  const shown=fullGallery?result.items:galleryWorks.slice(0,3);
  for(const work of shown){
  const figure=document.createElement('figure');figure.className='gallery-piece';figure.dataset.slug=work.slug;if(work.orientation)figure.dataset.orientation=work.orientation;
- const display=document.createElement('div');display.className='gallery-display';
+ const display=document.createElement('div');display.className='gallery-display';if(work.imageAspect)display.style.aspectRatio=String(work.imageAspect*54.5/57.8);
  const canvas=document.createElement('div');canvas.className='gallery-canvas';
  const photo=document.createElement('img');photo.className='gallery-photo';photo.src=work.imageSrc||'assets/art-'+work.slug+'.jpg';photo.alt=work.title+', original painting by Elsie';photo.loading='lazy';if(work.imageFit==='contain'){photo.style.cssText='width:100%;height:100%;left:0;top:0;object-fit:contain;background:#281124'}canvas.append(photo);
  const card=document.createElement('button');card.type='button';card.className='art-label';card.dataset.corner=work.cardPosition;card.dataset.mobileCorner=work.mobileCardPosition;card.setAttribute('aria-label','About '+work.title);card.setAttribute('aria-haspopup','dialog');
