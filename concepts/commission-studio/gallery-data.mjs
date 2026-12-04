@@ -76,6 +76,9 @@ export const galleryWorks = [
   },
   {
     "slug": "abstract",
+    "imageSrc": "assets/art-abstract-prepared.jpg",
+    "cardImageSrc": "assets/art-abstract-portrait.jpg",
+    "imageFit": "contain",
     "title": "Abstract",
     "description": "Ribbons of pink, gold and lilac.",
     "cardPosition": "bottom-left",
