@@ -34,7 +34,7 @@ try{
    }
    if(route==='commission-enquiry.html'&&phone){
     const status=page.getByRole('status').filter({hasText:'Step 1 of 6'});assert.equal(await status.isVisible(),true);
-    await page.getByLabel('Just exploring',{exact:true}).check();await page.getByRole('button',{name:'Continue',exact:true}).click();await page.getByRole('status').filter({hasText:'Step 2 of 6'}).waitFor();await page.locator('#reference-picker img').evaluateAll(imgs=>Promise.all(imgs.map(i=>i.decode())));
+    await page.getByLabel('Just exploring',{exact:true}).check();await page.getByRole('button',{name:'Continue',exact:true}).click();await page.getByRole('status').filter({hasText:'Step 2 of 6'}).waitFor();await page.locator('#reference-picker img').evaluateAll(imgs=>Promise.all(imgs.map(i=>{i.loading='eager';return i.decode().catch(()=>{throw Error('Artwork image did not load: '+i.src)})})));
    }
    await page.screenshot({path:path.join(output,width+'-'+route.replace('.html','')+'.png'),fullPage:false});
   }
