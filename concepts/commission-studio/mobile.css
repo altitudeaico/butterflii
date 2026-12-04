@@ -69,3 +69,5 @@
  .art-label .about,.feature-canvas .art-label .about{font-size:11px!important;line-height:1.2!important;padding-top:7px!important;gap:5px!important}
  .art-label .about b{font-size:15px!important}
 }
+
+.gallery-piece[data-orientation=landscape] .gallery-display{aspect-ratio:1402/1122}

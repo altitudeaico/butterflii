@@ -37,6 +37,14 @@ try{
     await page.getByLabel('Just exploring',{exact:true}).check();await page.getByRole('button',{name:'Continue',exact:true}).click();await page.getByRole('status').filter({hasText:'Step 2 of 6'}).waitFor();await page.locator('#reference-picker img').evaluateAll(imgs=>Promise.all(imgs.map(i=>{i.loading='eager';return i.decode().catch(()=>{throw Error('Artwork image did not load: '+i.src)})})));
    }
    await page.screenshot({path:path.join(output,width+'-'+route.replace('.html','')+'.png'),fullPage:false});
+   if(route==='selected-works.html'){
+    await page.getByRole('button',{name:'About Wedding Gift',exact:true}).click();
+    await page.locator('#work-image').evaluate(i=>i.decode());assert.equal(await page.locator('#work-title').textContent(),'Wedding Gift');
+    await page.getByRole('button',{name:'Watch Wedding Gift: the delivery',exact:true}).click();
+    const video=page.locator('#media-dialog video');assert.ok((await video.getAttribute('src')).endsWith('wedding-gift-handover.mp4'));assert.equal(await video.getAttribute('autoplay'),null);
+    await page.getByRole('button',{name:'Close media',exact:true}).click();await page.getByRole('button',{name:'Close artwork details',exact:true}).click();
+   }
+
   }
   if(phone){
    await page.goto(origin+'/');await page.getByRole('button',{name:'Open menu',exact:true}).click();await page.getByRole('navigation',{name:'Mobile navigation',exact:true}).getByRole('link',{name:'Selected works',exact:true}).click();await page.waitForURL('**/selected-works.html');assert.equal(await page.getByRole('dialog',{name:'Studio menu'}).isVisible(),false);

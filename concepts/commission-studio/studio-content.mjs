@@ -7,6 +7,7 @@ export const socialChannels=[
  {name:'TikTok',url:'https://www.tiktok.com/@butterflii_artstudio'}
 ];
 export const studioMedia=[
+ {id:'wedding-gift-handover',type:'video',src:'assets/wedding-gift-handover.mp4',poster:'assets/wedding-gift-handover.jpg',alt:'Delivering Elsie’s wedding gift painting',title:'Wedding Gift: the delivery',caption:'A delivery film accompanying the painting Elsie created as a wedding gift. Wedding Gift is a working title.',category:'handover',artworkSlugs:['wedding-gift'],published:true,featured:true,durationSeconds:34.9},
  {id:'golden-hour-handover',type:'video',src:'assets/golden-hour-handover.mp4',poster:'assets/golden-hour-handover.png',alt:'Elsie delivering Golden Hour',title:'Golden Hour: delivered in the rain',caption:'Elsie delivering the painting to its owner. Golden Hour is a working title.',category:'handover',artworkSlugs:['golden-hour'],published:true,featured:true,durationSeconds:17.733},
  {id:'elsie-portrait-1',type:'image',src:'assets/elsie-1.jpg',alt:'Elsie, the artist behind Butterflii',title:'Meet Elsie',caption:'Elsie, the artist behind Butterflii Art Studio.',category:'artist',artworkSlugs:[],published:true,featured:true},
  {id:'elsie-portrait-2',type:'image',src:'assets/elsie-2.jpg',alt:'Elsie smiling',title:'Elsie',caption:'A portrait of Elsie.',category:'artist',artworkSlugs:[],published:true},
