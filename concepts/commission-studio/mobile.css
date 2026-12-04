@@ -84,3 +84,5 @@
  .art-label img,.feature-canvas .art-label img{width:12px!important;height:14px!important}
  .art-label strong,.feature-canvas .art-label strong,.gallery-page .art-label strong{font-size:14px!important;line-height:1.2!important;padding:0!important}
 }
+
+.art-label .about,.feature-canvas .art-label .about{padding-top:5px!important}
