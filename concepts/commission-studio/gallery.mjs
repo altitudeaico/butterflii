@@ -1,4 +1,4 @@
-import {renderWorkMedia} from './media.mjs?v=golden-hour';
+import {renderWorkMedia,openLinkedMedia,closeLinkedMedia,copyDetailLink,detailUrl} from './media.mjs?v=golden-hour';
 import {galleryWorks,paginate,pageForAnchor} from './gallery-data.mjs?v=golden-hour';
 const fullGallery=document.body.dataset.view==='gallery';
 const media=matchMedia('(max-width:700px)');let pageSize=media.matches?3:6;let currentPage=Number(new URLSearchParams(location.search).get('page'))||1;let currentSlug='';
@@ -7,7 +7,7 @@ const labels={'bottom-left':'Lower left','bottom-right':'Lower right','top-left'
 const workDialog=document.getElementById('work-dialog'),enquiryDialog=document.getElementById('enquiry-dialog');
 const workBySlug=Object.fromEntries(galleryWorks.map(w=>[w.slug,w]));
 let previousFocus=null;
-function openWork(slug){const work=workBySlug[slug];if(!work)return;if(!workDialog.open)previousFocus=document.activeElement;currentSlug=slug;renderWorkMedia(slug);document.getElementById('work-image').src=work.imageSrc||'assets/art-'+slug+'.jpg';document.getElementById('work-image').alt=work.title+', original painting by Elsie';document.getElementById('work-title').textContent=work.title;document.getElementById('work-description').textContent=work.description;const index=galleryWorks.findIndex(w=>w.slug===slug);document.getElementById('work-counter').textContent='Work '+(index+1)+' of '+galleryWorks.length;document.getElementById('previous-work').disabled=index===0;document.getElementById('next-work').disabled=index===galleryWorks.length-1;if(!workDialog.open)workDialog.showModal()}
+function openWork(slug,sync=true){const work=workBySlug[slug];if(!work)return;if(!workDialog.open)previousFocus=document.activeElement;currentSlug=slug;if(sync)detailUrl(slug,null);renderWorkMedia(slug);document.getElementById('work-image').src=work.imageSrc||'assets/art-'+slug+'.jpg';document.getElementById('work-image').alt=work.title+', original painting by Elsie';document.getElementById('work-title').textContent=work.title;document.getElementById('work-description').textContent=work.description;const index=galleryWorks.findIndex(w=>w.slug===slug);document.getElementById('work-counter').textContent='Work '+(index+1)+' of '+galleryWorks.length;document.getElementById('previous-work').disabled=index===0;document.getElementById('next-work').disabled=index===galleryWorks.length-1;if(!workDialog.open)workDialog.showModal()}
 function renderGallery(focus=false){
  const root=document.getElementById('gallery-grid');root.replaceChildren();
  const result=paginate(galleryWorks,currentPage,pageSize);currentPage=result.page;
@@ -35,11 +35,14 @@ function renderGallery(focus=false){
 }
 renderGallery();
 media.addEventListener('change',event=>{const next=event.matches?3:6;currentPage=pageForAnchor(currentPage,pageSize,next);pageSize=next;if(fullGallery){const u=new URL(location.href);u.searchParams.set('page',String(currentPage));history.replaceState({page:currentPage},'',u)}renderGallery()});
-window.addEventListener('popstate',()=>{currentPage=Number(new URLSearchParams(location.search).get('page'))||1;renderGallery(true)});
+window.addEventListener('popstate',()=>{currentPage=Number(new URLSearchParams(location.search).get('page'))||1;renderGallery();const q=new URLSearchParams(location.search),slug=q.get('work');closeLinkedMedia();if(slug&&workBySlug[slug])openWork(slug,false);else if(workDialog.open)workDialog.close();openLinkedMedia()});
 function moveWork(delta){const index=galleryWorks.findIndex(w=>w.slug===currentSlug);const next=galleryWorks[index+delta];if(next)openWork(next.slug)}
 document.getElementById('previous-work').onclick=()=>moveWork(-1);document.getElementById('next-work').onclick=()=>moveWork(1);
 workDialog.addEventListener('keydown',event=>{if(event.key==='ArrowLeft'){event.preventDefault();moveWork(-1)}if(event.key==='ArrowRight'){event.preventDefault();moveWork(1)}});
 for(const b of document.querySelectorAll('.room [data-work]'))b.addEventListener('click',()=>openWork(b.dataset.work));
-document.getElementById('close-work').onclick=()=>workDialog.close();workDialog.addEventListener('close',()=>{const target=previousFocus?.isConnected?previousFocus:document.getElementById('gallery-heading');target?.focus({preventScroll:true})});const enquire=document.getElementById('enquire');if(enquire)enquire.onclick=()=>location.href='commission-enquiry.html';document.getElementById('work-enquire').onclick=()=>location.href='commission-enquiry.html?reference='+encodeURIComponent(currentSlug);
+document.getElementById('close-work').onclick=()=>workDialog.close();workDialog.addEventListener('close',()=>{if(!workDialog.open&&new URLSearchParams(location.search).get('work')===currentSlug&&!new URLSearchParams(location.search).get('media'))detailUrl(null,null,true);const target=previousFocus?.isConnected?previousFocus:document.getElementById('gallery-heading');target?.focus({preventScroll:true})});const enquire=document.getElementById('enquire');if(enquire)enquire.onclick=()=>location.href='commission-enquiry.html';document.getElementById('work-enquire').onclick=()=>location.href='commission-enquiry.html?reference='+encodeURIComponent(currentSlug);
 
-const linkedWork=new URLSearchParams(location.search).get('work');if(linkedWork&&workBySlug[linkedWork])openWork(linkedWork);
+const linkedWork=new URLSearchParams(location.search).get('work');if(linkedWork&&workBySlug[linkedWork])openWork(linkedWork,false);
+openLinkedMedia();
+const copy=document.createElement('button');copy.type='button';copy.className='detail-share';copy.textContent='Copy link';copy.onclick=()=>copyDetailLink(copy);workDialog.querySelector('.detail-copy').append(copy);
+const related=document.getElementById('work-media');workDialog.querySelector('.detail-copy').append(related);
